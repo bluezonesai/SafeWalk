@@ -22,6 +22,7 @@ export default function App() {
   const [pickMode, setPickMode] = useState<PickMode>(null);
   const [options, setOptions] = useState<RouteOptions>({ preference: 0.5, avoidSteps: false, ...initialUrl.options });
   const [showQuality, setShowQuality] = useState(false);
+  const [showSidewalks, setShowSidewalks] = useState(true);
   const [highlight, setHighlight] = useState<{ begin: number; end: number } | null>(null);
   const [navigating, setNavigating] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -188,6 +189,8 @@ export default function App() {
                   onStartNavigation={() => setNavigating(true)}
                   showQuality={showQuality}
                   onToggleQuality={setShowQuality}
+                  showSidewalks={showSidewalks}
+                  onToggleSidewalks={setShowSidewalks}
                   stale={planner.stale || planner.status === 'routing'}
                   enriching={planner.status === 'enriching'}
                 />
@@ -215,6 +218,8 @@ export default function App() {
             onSelectRoute={planner.selectRoute}
             showQuality={showQuality}
             highlight={highlight}
+            focusRange={navigating ? highlight : null}
+            showSidewalks={showSidewalks}
             userPosition={userPosition}
             followUser={navigating && geo.status === 'on'}
           />

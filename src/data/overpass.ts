@@ -23,6 +23,45 @@ const ROAD_HIGHWAYS = 'motorway|trunk|primary|secondary|tertiary|unclassified|re
 const ROAD_SET = new Set(ROAD_HIGHWAYS.split('|'));
 
 const cache = new Map<string, OverpassEnrichment>();
+const LS_KEY = 'routerescue.overpass.v1';
+const LS_MAX_ENTRIES = 40;
+
+interface StoredEnrichment {
+  tags: [number, Record<string, string>][];
+  geom: [number, LatLng[]][];
+  roads: RoadWay[];
+  endpoint: string;
+  savedAt: number;
+}
+
+function serialise(e: OverpassEnrichment): StoredEnrichment {
+  return { tags: [...e.tagsByWay], geom: [...e.geometryByWay], roads: e.roads, endpoint: e.endpoint, savedAt: Date.now() };
+}
+function deserialise(s: StoredEnrichment): OverpassEnrichment {
+  return { tagsByWay: new Map(s.tags), geometryByWay: new Map(s.geom), roads: s.roads, endpoint: `${s.endpoint} (cached ${new Date(s.savedAt).toLocaleDateString()})` };
+}
+function readStore(): Record<string, StoredEnrichment> {
+  try {
+    const raw = globalThis.localStorage?.getItem(LS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, StoredEnrichment>) : {};
+  } catch {
+    return {};
+  }
+}
+function writeStore(key: string, e: OverpassEnrichment) {
+  try {
+    const all = readStore();
+    all[key] = serialise(e);
+    const keys = Object.keys(all);
+    while (keys.length > LS_MAX_ENTRIES) delete all[keys.shift()!];
+    globalThis.localStorage?.setItem(LS_KEY, JSON.stringify(all));
+  } catch {
+    // quota or unavailable; ignore
+  }
+}
+export function cacheKeyFor(ids: number[], bboxStr: string): string {
+  return `${ids.join(',')}|${bboxStr}`;
+}
 
 /**
  * Fetch OSM tags for the given way ids and, optionally, road geometry inside a bbox.
@@ -37,9 +76,15 @@ export async function fetchOverpassEnrichment(
   const ids = Array.from(new Set(wayIds)).sort((a, b) => a - b);
   if (ids.length === 0) return null;
   const bboxStr = bbox ? `${bbox.south.toFixed(5)},${bbox.west.toFixed(5)},${bbox.north.toFixed(5)},${bbox.east.toFixed(5)}` : '';
-  const key = `${ids.join(',')}|${bboxStr}`;
+  const key = cacheKeyFor(ids, bboxStr);
   const cached = cache.get(key);
   if (cached) return cached;
+  const stored = readStore()[key];
+  if (stored) {
+    const e = deserialise(stored);
+    cache.set(key, e);
+    return e;
+  }
 
   const parts = [`[out:json][timeout:${Math.floor(CONFIG.overpassTimeoutMs / 1000)}];`, `way(id:${ids.join(',')});out tags geom;`];
   if (bbox) parts.push(`way[highway~"^(${ROAD_HIGHWAYS})$"](${bboxStr});out tags geom;`);
@@ -62,6 +107,7 @@ export async function fetchOverpassEnrichment(
       const json = (await res.json()) as { elements?: OverpassElement[] };
       const result = parseElements(json.elements ?? [], endpoint);
       cache.set(key, result);
+      writeStore(key, result);
       return result;
     } catch {
       // try next endpoint

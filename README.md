@@ -21,6 +21,10 @@ open-source routing engine (Valhalla). The initial map focus is Lick-Wilmerding 
   Unknown data never counts as safe.
 - Navigation view: current step, next step, remaining distance, optional browser geolocation
   with graceful denial handling.
+- **Sidewalk guidance layer**: solid green on separately mapped sidewalks/paths (exact position),
+  dashed green offset to the known side of a street (approximate, 4.5 m from centreline), dotted
+  on both sides when both are mapped, plain blue when the sidewalk position is unknown.
+- Streets / **Satellite** basemap toggle; navigation mode zooms into each step.
 - Data-quality overlay colouring the route by segment category; explicit "Data limitations" panel.
 - Honest failure: routing errors show a message and keep the map; nothing is faked.
 
@@ -53,8 +57,10 @@ Full details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Data sources and usage policies
 
-- **Map tiles:** `tile.openstreetmap.org` – OSMF tile usage policy permits light use with
-  attribution; the app never bulk-downloads tiles. Override with `VITE_TILE_URL`.
+- **Map tiles (Streets):** `tile.openstreetmap.org` – OSMF tile usage policy permits light use
+  with attribution; the app never bulk-downloads tiles. Override with `VITE_TILE_URL`.
+- **Satellite:** Esri World Imagery + Esri World Transportation reference labels. Free with
+  attribution for light use, no key. Native zoom 19, upscaled to 20.
 - **Routing:** `valhalla1.openstreetmap.de` (FOSSGIS e.V.). Public, key-less, intended for light
   non-commercial use. Requests are only made on explicit user action (plus a debounced
   recalculation when the slider changes). Point at your own Valhalla for heavier use.

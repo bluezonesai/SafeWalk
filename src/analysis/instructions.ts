@@ -1,6 +1,7 @@
 import type { EdgeQuality, InstructionKind, Maneuver, PedestrianInstruction, RawRoute, SegmentCategory, SideDetermination } from '../types';
 import type { RoadWay } from '../geo/sideOfStreet';
 import { determineSideFromGeometry, sideFromOsmTagAndDirection } from '../geo/sideOfStreet';
+import { axisAngleDeg, makeProjector, projectOntoPolyline } from '../geo/geometry';
 
 /** Valhalla maneuver type codes we care about. */
 export const ManeuverType = {
@@ -90,6 +91,31 @@ function crossingDetail(qs: EdgeQuality[]): string {
   if (cats.has('crossing-unmarked')) return 'Mapped crossing with no markings (OSM crossing=unmarked)';
   const anyTags = qs.some((q) => q.edge.osmTags);
   return anyTags ? 'Mapped crossing; marking type not tagged in OSM' : 'Mapped crossing; marking details unavailable';
+}
+
+/**
+ * Name the street a crossing spans: the nearest road (≤ 12 m from the crossing midpoint)
+ * whose axis is at least 45° from the crossing direction. Returns null when unsure.
+ */
+export function crossedStreetName(crossingGeometry: RawRoute['geometry'], roads: RoadWay[] | null): string | null {
+  if (!roads || crossingGeometry.length < 2) return null;
+  const mid = crossingGeometry[Math.floor(crossingGeometry.length / 2)];
+  const project = makeProjector(mid);
+  const s = project(crossingGeometry[0]);
+  const e = project(crossingGeometry[crossingGeometry.length - 1]);
+  const dir = { x: e.x - s.x, y: e.y - s.y };
+  let best: { name: string; dist: number } | null = null;
+  for (const road of roads) {
+    if (!road.name || road.geometry.length < 2) continue;
+    const line = road.geometry.map(project);
+    const proj = projectOntoPolyline(project(mid), line);
+    if (!proj || proj.distance > 12) continue;
+    const a = line[proj.segmentIndex];
+    const b = line[proj.segmentIndex + 1];
+    if (axisAngleDeg({ x: b.x - a.x, y: b.y - a.y }, dir) < 45) continue;
+    if (!best || proj.distance < best.dist) best = { name: road.name, dist: proj.distance };
+  }
+  return best?.name ?? null;
 }
 
 /** Describe sidewalk situation for a walk chunk and try to derive the side of street. */
@@ -224,10 +250,11 @@ export function buildInstructions(
       const end = chunk.qualities[chunk.qualities.length - 1].edge.endShapeIndex;
       const lengthM = sumLen(chunk.qualities);
       if (chunk.mode === 'cross') {
+        const crossed = crossedStreetName(route.geometry.slice(begin, end + 1), roads);
         out.push({
           id: nextId(),
           kind: 'cross',
-          text: 'Cross at the mapped pedestrian crossing',
+          text: crossed ? `Cross ${crossed} at the mapped pedestrian crossing` : 'Cross at the mapped pedestrian crossing',
           detail: crossingDetail(chunk.qualities),
           lengthM,
           beginShapeIndex: begin,

@@ -13,6 +13,8 @@ interface Props {
   onStartNavigation: () => void;
   showQuality: boolean;
   onToggleQuality: (v: boolean) => void;
+  showSidewalks: boolean;
+  onToggleSidewalks: (v: boolean) => void;
   stale: boolean;
   enriching: boolean;
 }
@@ -130,6 +132,17 @@ export function RouteResults(props: Props) {
               {s.penalties.length > 0 && <> Penalties: {s.penalties.map((p) => `${p.label} (−${p.points})`).join(', ')}.</>}
             </p>
           </div>
+        )}
+        <label className="rr-check">
+          <input type="checkbox" checked={props.showSidewalks} onChange={(e) => props.onToggleSidewalks(e.target.checked)} /> Show where to walk (sidewalk guidance)
+        </label>
+        {props.showSidewalks && (
+          <ul className="rr-legend rr-legend-walk">
+            <li><span className="rr-line rr-line-exact" /> mapped sidewalk / path: walk here (exact)</li>
+            <li><span className="rr-line rr-line-side" /> known side of street (position approximate)</li>
+            <li><span className="rr-line rr-line-both" /> sidewalks both sides: either</li>
+            <li><span className="rr-line rr-line-route" /> blue only: sidewalk position unknown</li>
+          </ul>
         )}
         <label className="rr-check">
           <input type="checkbox" checked={props.showQuality} onChange={(e) => props.onToggleQuality(e.target.checked)} /> Colour the route by data quality

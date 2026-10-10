@@ -15,15 +15,19 @@
 - [x] Navigation view with geolocation (permission handling, off-route notice)
 - [x] Responsive layout (desktop sidebar / mobile bottom panel), shareable URL state
 - [x] Live validation suite (7 real SF routes)
+- [x] Satellite basemap (Esri imagery + transportation labels), navigation step zoom
+- [x] Sidewalk guidance layer (exact on mapped sidewalks, offset on known side)
+- [x] Overpass localStorage cache; "Cross <street>" naming from road geometry
 
 ## Current priorities
-1. Overpass reliability: add a small cache keyed by way id in localStorage so repeated demos
-   don't depend on the mirrors; consider pre-fetching tags for the LWHS area at build time
-   (static JSON committed to the repo, clearly dated).
+1. Overpass reliability: localStorage cache is in; still consider pre-fetching tags for the
+   LWHS area at build time (static JSON committed to the repo, clearly dated) so a fresh browser
+   gets crossing markings and side-of-street immediately.
 2. More side-of-street coverage: when Overpass is up, verify method B on Moraga St / Lomita Ave
    end-to-end in the UI and add those as live tests.
-3. Crossing naming: use `node.intersecting_edge.names` from trace_attributes to say
-   "Cross Ocean Avenue" instead of "Cross at the mapped pedestrian crossing".
+3. Side-of-street coverage: Ocean Ave and most streets near LWHS have no `sidewalk=*` tag in
+   OSM, so guidance there stays blue. Options: contribute tags to OSM, or import SF's open
+   sidewalk dataset (DataSF) as a verifiable local layer.
 
 ## Outstanding / nice to have
 - Self-hosted Valhalla docker-compose for unlimited use (documented env var already exists)

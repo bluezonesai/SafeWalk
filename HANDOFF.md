@@ -1,12 +1,13 @@
 # HANDOFF
 
-_Last updated: 2026-10-10 (session 1)._
+_Last updated: 2026-10-10 (session 1, afternoon)._
 
 ## Exact state
 - Repo: `~/Developer/RouteRescue`, branch `main`, latest working commit `9b804ca` (+ this HANDOFF touch-up).
 - **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
 - Dev server: `npm run dev` → http://localhost:5173
-- `npm run check` (lint + 55 unit tests + build) passes.
+- `npm run check` (lint + 59 unit tests + build) passes.
+- Satellite basemap, sidewalk guidance layer, step zoom, Overpass cache, crossing names added; slideshow kit in docs/BRAND.md + docs/screenshots/.
 - `npm run test:live` (7 live tests vs. public Valhalla) passed at the time of writing;
   the Overpass test logs "unreachable" when mirrors are down and still passes (by design).
 
@@ -30,6 +31,12 @@ npm run check; LIVE=1 npx vitest run src/validation
   side from it; see docs/ARCHITECTURE.md §4B.
 - Unknown ≠ safe: unknown segments get low quality and reduce confidence.
 - Overpass is optional; app must demo without it.
+
+## UI check script (headless Chrome, no extension needed)
+A DevTools-protocol driver lived in the session scratchpad (`shot.mjs`): launches
+`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless=new --remote-debugging-port=9333`,
+navigates to a `?from=&to=&go=1` URL, optionally evaluates a JS file, captures a PNG. Recreate
+if needed; ~60 lines, uses Node's built-in WebSocket.
 
 ## Remaining bugs / rough edges
 - Overpass mirrors flaky → side-of-street for centreline streets and crossing markings often

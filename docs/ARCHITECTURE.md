@@ -135,6 +135,22 @@ in practice means "not tagged" rather than "no sidewalk". The app labels these *
 lowers confidence. Balboa Park's paths are mapped as footways with pedestrian crossings, which
 is why routes there show explicit crossing steps.
 
+### C. Drawing where to walk (`SidewalkGuidance` in `src/components/MapView.tsx`)
+
+- Instructions whose dominant category is `sidewalk` or `footway` are drawn solid green on the
+  route geometry itself: Valhalla routed on the mapped sidewalk/path, so this is the exact position.
+- Instructions on a street with a known one-sided sidewalk (method B) are drawn dashed green,
+  offset `SIDEWALK_OFFSET_M` (4.5 m) to that side using `offsetPolyline` (direction-relative
+  normal offset). The tooltip states that the position is approximate.
+- Streets with sidewalks on both sides get thin dotted lines on both sides.
+- Anything else stays plain blue, and the legend says "sidewalk position unknown".
+
+### D. Crossing street names
+
+`crossedStreetName` picks the named Overpass road within 12 m of the crossing midpoint whose
+axis is ≥ 45° from the crossing direction, giving "Cross Ocean Avenue at the mapped pedestrian
+crossing". Without Overpass data the generic wording is kept.
+
 ## 5. Instruction generation (`src/analysis/instructions.ts`)
 
 1. For each engine maneuver, collect the edges inside its shape-index range.
@@ -150,7 +166,7 @@ is why routes there show explicit crossing steps.
 
 ## 6. Testing
 
-- `npm test` – 55 unit tests: scoring, costing, selection, instructions (incl. crossing chunks,
+- `npm test` – 59 unit tests (incl. polyline offset and crossing naming): scoring, costing, selection, instructions (incl. crossing chunks,
   merging, both side-of-street methods and the refusal cases), polyline codec, provider error
   mapping, snapping guard, URL state, enrichment.
 - `npm run test:live` – 7 live tests against the public Valhalla instance (LWHS → Nantucket Ave,

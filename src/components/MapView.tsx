@@ -1,11 +1,28 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Polyline, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import { CONFIG } from '../config';
-import type { AnalyzedRoute, LatLng, RouteComparison } from '../types';
+import type { AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } from '../types';
+import { offsetPolyline } from '../geo/offset';
 import { CATEGORY_COLORS } from './categories';
 
 type PickMode = 'origin' | 'destination' | null;
+export type Basemap = 'streets' | 'satellite';
+
+/** Free, key-less basemaps. Esri World Imagery is permitted with attribution for light use. */
+const BASEMAPS: Record<Basemap, { url: string; attribution: string; maxNativeZoom: number; labels?: string }> = {
+  streets: { url: CONFIG.tileUrl, attribution: CONFIG.tileAttribution, maxNativeZoom: 19 },
+  satellite: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics, GIS User Community &middot; Route data &copy; OpenStreetMap contributors',
+    maxNativeZoom: 19,
+    labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+  },
+};
+const BASEMAP_KEY = 'routerescue.basemap';
+/** Approximate kerb-to-centreline distance used only to draw the sidewalk position. */
+export const SIDEWALK_OFFSET_M = 4.5;
+export const MAX_ZOOM = 20;
 
 interface Props {
   origin: LatLng | null;
@@ -19,6 +36,9 @@ interface Props {
   onSelectRoute: (id: string) => void;
   showQuality: boolean;
   highlight: { begin: number; end: number } | null;
+  /** When set, the map zooms to this shape range (navigation mode). */
+  focusRange: { begin: number; end: number } | null;
+  showSidewalks: boolean;
   userPosition: LatLng | null;
   followUser: boolean;
 }
@@ -55,6 +75,59 @@ function FitRoutes({ comparison }: { comparison: RouteComparison | null }) {
   return null;
 }
 
+function FocusRange({ route, range }: { route: AnalyzedRoute | null; range: { begin: number; end: number } | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!route || !range) return;
+    const pts = toPositions(route, range.begin, range.end);
+    if (pts.length === 1) map.setView(pts[0], 19);
+    else if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 19 });
+  }, [map, route, range]);
+  return null;
+}
+
+/** Draws where to walk: exact mapped sidewalks/paths, or an offset line on the known side of a street. */
+function SidewalkGuidance({ route }: { route: AnalyzedRoute }) {
+  const items = useMemo(() => {
+    const out: { key: string; positions: [number, number][]; kind: 'exact' | 'side' | 'both'; label: string }[] = [];
+    route.instructions.forEach((ins: PedestrianInstruction, i) => {
+      if (ins.endShapeIndex <= ins.beginShapeIndex) return;
+      const slice = route.raw.geometry.slice(ins.beginShapeIndex, ins.endShapeIndex + 1);
+      if (ins.category === 'sidewalk' || ins.category === 'footway') {
+        out.push({ key: `g${i}`, positions: slice.map((p) => [p.lat, p.lng]), kind: 'exact', label: ins.category === 'sidewalk' ? 'Mapped sidewalk: walk here' : 'Mapped pedestrian path: walk here' });
+      } else if (ins.side && ins.category === 'road-sidewalk-one-side') {
+        const off = offsetPolyline(slice, ins.side.side === 'left' ? SIDEWALK_OFFSET_M : -SIDEWALK_OFFSET_M);
+        out.push({ key: `g${i}`, positions: off.map((p) => [p.lat, p.lng]), kind: 'side', label: `Walk on the ${ins.side.side}-hand sidewalk${ins.side.streetName ? ` of ${ins.side.streetName}` : ''} (approximate position, ${SIDEWALK_OFFSET_M} m from centreline)` });
+      } else if (ins.category === 'road-sidewalk-both') {
+        for (const sign of [1, -1]) {
+          const off = offsetPolyline(slice, sign * SIDEWALK_OFFSET_M);
+          out.push({ key: `g${i}${sign}`, positions: off.map((p) => [p.lat, p.lng]), kind: 'both', label: 'Sidewalks mapped on both sides: either is fine (approximate positions)' });
+        }
+      }
+    });
+    return out;
+  }, [route]);
+  return (
+    <>
+      {items.map((it) => (
+        <Polyline
+          key={it.key}
+          positions={it.positions}
+          pathOptions={
+            it.kind === 'exact'
+              ? { color: '#22c55e', weight: 5, opacity: 0.95 }
+              : it.kind === 'side'
+                ? { color: '#4ade80', weight: 5, opacity: 0.95, dashArray: '10 6' }
+                : { color: '#86efac', weight: 3, opacity: 0.8, dashArray: '4 6' }
+          }
+        >
+          <Tooltip sticky>{it.label}</Tooltip>
+        </Polyline>
+      ))}
+    </>
+  );
+}
+
 function FollowUser({ position, enabled }: { position: LatLng | null; enabled: boolean }) {
   const map = useMap();
   useEffect(() => {
@@ -73,12 +146,37 @@ function toPositions(route: AnalyzedRoute, begin?: number, end?: number): [numbe
 export function MapView(props: Props) {
   const { origin, destination, comparison, selected } = props;
   const alternates = useMemo(() => (comparison ? comparison.routes.filter((r) => r.raw.id !== selected?.raw.id) : []), [comparison, selected]);
+  const [basemap, setBasemap] = useState<Basemap>(() => {
+    try {
+      const v = localStorage.getItem(BASEMAP_KEY);
+      return v === 'satellite' ? 'satellite' : 'streets';
+    } catch {
+      return 'streets';
+    }
+  });
+  const chooseBasemap = (b: Basemap) => {
+    setBasemap(b);
+    try {
+      localStorage.setItem(BASEMAP_KEY, b);
+    } catch {
+      // ignore
+    }
+  };
+  const bm = BASEMAPS[basemap];
 
   return (
-    <MapContainer center={[CONFIG.initialCenter.lat, CONFIG.initialCenter.lng]} zoom={CONFIG.initialZoom} className="rr-map" zoomControl={true}>
-      <TileLayer url={CONFIG.tileUrl} attribution={CONFIG.tileAttribution} maxZoom={19} />
+    <MapContainer center={[CONFIG.initialCenter.lat, CONFIG.initialCenter.lng]} zoom={CONFIG.initialZoom} className="rr-map" zoomControl={true} maxZoom={MAX_ZOOM}>
+      <TileLayer key={basemap} url={bm.url} attribution={bm.attribution} maxNativeZoom={bm.maxNativeZoom} maxZoom={MAX_ZOOM} detectRetina={basemap === 'satellite'} />
+      {bm.labels && <TileLayer key={`${basemap}-labels`} url={bm.labels} maxNativeZoom={19} maxZoom={MAX_ZOOM} opacity={0.95} />}
+      <div className="rr-basemap leaflet-top leaflet-right">
+        <div className="leaflet-control rr-basemap-ctl" role="group" aria-label="Basemap">
+          <button type="button" className={basemap === 'streets' ? 'is-active' : ''} onClick={() => chooseBasemap('streets')}>Streets</button>
+          <button type="button" className={basemap === 'satellite' ? 'is-active' : ''} onClick={() => chooseBasemap('satellite')}>Satellite</button>
+        </div>
+      </div>
       <ClickHandler pickMode={props.pickMode} onPick={props.onPick} />
       <FitRoutes comparison={comparison} />
+      <FocusRange route={selected} range={props.focusRange} />
       <FollowUser position={props.userPosition} enabled={props.followUser} />
 
       {alternates.map((r) => (
@@ -103,6 +201,7 @@ export function MapView(props: Props) {
                 interactive={false}
               />
             ))}
+          {props.showSidewalks && <SidewalkGuidance route={selected} />}
           {props.highlight && (
             <Polyline
               positions={toPositions(selected, props.highlight.begin, props.highlight.end)}

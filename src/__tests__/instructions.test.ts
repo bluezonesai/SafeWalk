@@ -130,3 +130,16 @@ describe('mergeTiny', () => {
     expect(mergeTiny(list)).toHaveLength(1);
   });
 });
+
+describe('crossedStreetName', () => {
+  it('names a perpendicular road under the crossing and ignores parallel ones', async () => {
+    const { crossedStreetName } = await import('../analysis/instructions');
+    const crossing = straightLine(3, 5); // short N-S crossing
+    const mid = crossing[1];
+    const ew = { id: 1, name: 'Ocean Avenue', highway: 'secondary', geometry: [{ lat: mid.lat, lng: mid.lng - 0.0005 }, { lat: mid.lat, lng: mid.lng + 0.0005 }] };
+    const ns = { id: 2, name: 'Parallel Street', highway: 'residential', geometry: straightLine(4, 10, { lat: mid.lat - 0.0001, lng: mid.lng + 0.00005 }) };
+    expect(crossedStreetName(crossing, [ns, ew])).toBe('Ocean Avenue');
+    expect(crossedStreetName(crossing, [ns])).toBeNull();
+    expect(crossedStreetName(crossing, null)).toBeNull();
+  });
+});

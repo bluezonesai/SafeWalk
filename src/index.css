@@ -171,3 +171,14 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .rr-brand p { display: none; }
   .rr-nav-text { font-size: 19px; }
 }
+
+.rr-basemap { margin-top: 10px; margin-right: 10px; z-index: 800; }
+.rr-basemap-ctl { display: flex; background: #fff; border-radius: 10px; box-shadow: 0 1px 5px rgba(0,0,0,0.3); overflow: hidden; }
+.rr-basemap-ctl button { border: none; background: #fff; padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rr-basemap-ctl button.is-active { background: var(--accent); color: #fff; }
+.rr-legend-walk { grid-template-columns: 1fr; }
+.rr-line { display: inline-block; width: 26px; height: 0; border-top: 4px solid; margin-right: 6px; vertical-align: 2px; }
+.rr-line-exact { border-color: #22c55e; }
+.rr-line-side { border-color: #4ade80; border-top-style: dashed; }
+.rr-line-both { border-color: #86efac; border-top-style: dotted; border-top-width: 3px; }
+.rr-line-route { border-color: #1d4ed8; }
