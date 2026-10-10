@@ -7,6 +7,8 @@ export interface OverpassEnrichment {
   tagsByWay: Map<number, Record<string, string>>;
   /** Road centrelines with geometry (for side-of-street), may be empty. */
   roads: RoadWay[];
+  /** Node geometry (OSM node order) for every way returned with geometry. */
+  geometryByWay: Map<number, LatLng[]>;
   endpoint: string;
 }
 
@@ -18,6 +20,7 @@ interface OverpassElement {
 }
 
 const ROAD_HIGHWAYS = 'motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service';
+const ROAD_SET = new Set(ROAD_HIGHWAYS.split('|'));
 
 const cache = new Map<string, OverpassEnrichment>();
 
@@ -38,7 +41,7 @@ export async function fetchOverpassEnrichment(
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const parts = [`[out:json][timeout:${Math.floor(CONFIG.overpassTimeoutMs / 1000)}];`, `way(id:${ids.join(',')});out tags;`];
+  const parts = [`[out:json][timeout:${Math.floor(CONFIG.overpassTimeoutMs / 1000)}];`, `way(id:${ids.join(',')});out tags geom;`];
   if (bbox) parts.push(`way[highway~"^(${ROAD_HIGHWAYS})$"](${bboxStr});out tags geom;`);
   const query = parts.join('\n');
 
@@ -73,13 +76,19 @@ export async function fetchOverpassEnrichment(
 export function parseElements(elements: OverpassElement[], endpoint: string): OverpassEnrichment {
   const tagsByWay = new Map<number, Record<string, string>>();
   const roads: RoadWay[] = [];
+  const geometryByWay = new Map<number, LatLng[]>();
+  const seenRoad = new Set<number>();
   for (const el of elements) {
     if (el.type !== 'way') continue;
     if (el.tags) tagsByWay.set(el.id, { ...(tagsByWay.get(el.id) ?? {}), ...el.tags });
-    if (el.geometry && el.tags?.highway) {
+    if (el.geometry) {
       const geometry: LatLng[] = el.geometry.map((g) => ({ lat: g.lat, lng: g.lon }));
-      roads.push({ id: el.id, name: el.tags.name ?? null, highway: el.tags.highway, geometry });
+      geometryByWay.set(el.id, geometry);
+      if (el.tags?.highway && ROAD_SET.has(el.tags.highway) && !seenRoad.has(el.id)) {
+        seenRoad.add(el.id);
+        roads.push({ id: el.id, name: el.tags.name ?? null, highway: el.tags.highway, geometry });
+      }
     }
   }
-  return { tagsByWay, roads, endpoint };
+  return { tagsByWay, roads, geometryByWay, endpoint };
 }

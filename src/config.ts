@@ -8,7 +8,7 @@ export const CONFIG = {
   valhallaUrl: (import.meta.env.VITE_VALHALLA_URL as string | undefined) ?? 'https://valhalla1.openstreetmap.de',
   /** Overpass API endpoints, tried in order. Used only for optional OSM tag enrichment. */
   overpassUrls: ((import.meta.env.VITE_OVERPASS_URLS as string | undefined) ??
-    'https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter')
+    'https://overpass.kumi.systems/api/interpreter,https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
@@ -27,7 +27,7 @@ export const CONFIG = {
   maxRouteKm: 25,
   /** Skip the Overpass road-geometry query when the route bbox exceeds this area (km²). */
   overpassMaxBboxKm2: 6,
-  overpassTimeoutMs: 20000,
+  overpassTimeoutMs: 12000,
   valhallaTimeoutMs: 30000,
 } as const;
 

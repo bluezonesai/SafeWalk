@@ -85,3 +85,13 @@ describe('ValhallaProvider error handling', () => {
     expect(body.alternates).toBe(2);
   });
 });
+
+describe('assertSnappedNear', () => {
+  it('rejects routes whose endpoints were snapped far from the request', async () => {
+    const { assertSnappedNear, MAX_SNAP_M } = await import('../routing/valhalla');
+    const route = { id: 'x', provider: 'v', encodedShape: '', geometry: [{ lat: 37.8956, lng: -122.7062 }, { lat: 37.7222, lng: -122.449 }], distanceM: 1, durationS: 1, maneuvers: [] };
+    expect(() => assertSnappedNear(route, { lat: 37.72, lng: -122.75 }, { lat: 37.7222, lng: -122.449 })).toThrow(/nearest walkable path/);
+    expect(() => assertSnappedNear(route, { lat: 37.8956, lng: -122.7062 }, { lat: 37.7222, lng: -122.449 })).not.toThrow();
+    expect(MAX_SNAP_M).toBeLessThanOrEqual(300);
+  });
+});

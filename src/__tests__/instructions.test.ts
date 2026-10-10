@@ -30,14 +30,28 @@ describe('buildInstructions', () => {
     expect(ins[2].text).toMatch(/pedestrian path/);
   });
 
-  it('reports one-sided sidewalks using the engine flag relative to travel direction', () => {
+  it('never claims a side from the engine flag alone (flag is not travel-relative)', () => {
     const geom = straightLine(3);
     const edges = [edge({ use: 'road', lengthM: 100, beginShapeIndex: 0, endShapeIndex: 2, sidewalk: 'right', names: ['Ocean Avenue'] })];
     const raw = rawRoute(geom, [maneuver(1, 'Walk north on Ocean Avenue.', 0, 2, 100, ['Ocean Avenue']), maneuver(4, 'Arrive.', 2, 2, 0)]);
     const ins = buildInstructions(raw, edges.map((e) => classifyEdge(e, false)), null);
-    expect(ins[0].side?.side).toBe('right');
-    expect(ins[0].side?.method).toBe('valhalla-sidewalk-flag');
-    expect(ins[0].detail).toMatch(/right side only/);
+    expect(ins[0].side).toBeNull();
+    expect(ins[0].detail).toMatch(/one side of this street only/);
+    expect(ins[0].limitation).toMatch(/way direction not loaded/);
+  });
+
+  it('derives the side from OSM sidewalk tag + way direction, flipping when walking against node order', () => {
+    const wayGeom = straightLine(6, 10); // OSM node order: south -> north
+    const edgesNorth = [edge({ use: 'road', lengthM: 50, beginShapeIndex: 0, endShapeIndex: 5, sidewalk: 'right', names: ['Ocean Avenue'], osmTags: { sidewalk: 'right' }, osmGeometry: wayGeom })];
+    const rawNorth = rawRoute(wayGeom, [maneuver(1, 'Walk north on Ocean Avenue.', 0, 5, 50, ['Ocean Avenue']), maneuver(4, 'Arrive.', 5, 5, 0)]);
+    const north = buildInstructions(rawNorth, edgesNorth.map((e) => classifyEdge(e, false)), null);
+    expect(north[0].side?.side).toBe('right');
+    expect(north[0].side?.method).toBe('osm-tag-and-way-direction');
+
+    const rawSouth = rawRoute([...wayGeom].reverse(), [maneuver(1, 'Walk south on Ocean Avenue.', 0, 5, 50, ['Ocean Avenue']), maneuver(4, 'Arrive.', 5, 5, 0)]);
+    const south = buildInstructions(rawSouth, edgesNorth.map((e) => classifyEdge(e, false)), null);
+    expect(south[0].side?.side).toBe('left');
+    expect(south[0].detail).toMatch(/left side only/);
   });
 
   it('states that sidewalk-side information is unavailable instead of guessing', () => {

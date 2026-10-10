@@ -1,122 +1,229 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CONFIG, LWHS } from './config';
+import { MapView } from './components/MapView';
+import { LocationInput } from './components/LocationInput';
+import { SafetySlider } from './components/SafetySlider';
+import { RouteResults } from './components/RouteResults';
+import { NavigationView } from './components/NavigationView';
+import type { GeoState } from './geo/navigation';
+import { useRoutePlanner } from './hooks/useRoutePlanner';
+import type { LatLng, PedestrianInstruction, RouteOptions } from './types';
+import { readUrlState, writeUrlState } from './urlState';
 
-function App() {
-  const [count, setCount] = useState(0)
+const initialUrl = typeof window !== 'undefined' ? readUrlState(window.location.search) : { origin: null, destination: null, options: {}, auto: false };
+
+type PickMode = 'origin' | 'destination' | null;
+
+export default function App() {
+  const [origin, setOrigin] = useState<LatLng | null>(initialUrl.origin);
+  const [originLabel, setOriginLabel] = useState<string | null>(null);
+  const [destination, setDestination] = useState<LatLng | null>(initialUrl.destination);
+  const [destinationLabel, setDestinationLabel] = useState<string | null>(null);
+  const [pickMode, setPickMode] = useState<PickMode>(null);
+  const [options, setOptions] = useState<RouteOptions>({ preference: 0.5, avoidSteps: false, ...initialUrl.options });
+  const [showQuality, setShowQuality] = useState(false);
+  const [highlight, setHighlight] = useState<{ begin: number; end: number } | null>(null);
+  const [navigating, setNavigating] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [geo, setGeo] = useState<GeoState>({ status: 'off', accuracyM: null, message: null });
+  const [userPosition, setUserPosition] = useState<LatLng | null>(null);
+  const watchRef = useRef<number | null>(null);
+
+  const planner = useRoutePlanner(origin, destination, options);
+  const autoRan = useRef(false);
+
+  // Keep a shareable URL in sync and auto-route when the page was opened with ?go=1.
+  useEffect(() => {
+    window.history.replaceState(null, '', writeUrlState(origin, destination, options));
+  }, [origin, destination, options]);
+  useEffect(() => {
+    if (initialUrl.auto && !autoRan.current && origin && destination) {
+      autoRan.current = true;
+      void planner.calculate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onPick = useCallback(
+    (p: LatLng) => {
+      if (pickMode === 'origin') {
+        setOrigin(p);
+        setOriginLabel(null);
+      } else if (pickMode === 'destination') {
+        setDestination(p);
+        setDestinationLabel(null);
+      }
+      setPickMode(null);
+    },
+    [pickMode],
+  );
+
+  const stopGeo = useCallback(() => {
+    if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current);
+    watchRef.current = null;
+    setGeo({ status: 'off', accuracyM: null, message: null });
+    setUserPosition(null);
+  }, []);
+
+  const toggleGeo = useCallback(() => {
+    if (geo.status === 'on' || geo.status === 'requesting') {
+      stopGeo();
+      return;
+    }
+    if (!('geolocation' in navigator)) {
+      setGeo({ status: 'unavailable', accuracyM: null, message: 'Geolocation is not available in this browser.' });
+      return;
+    }
+    setGeo({ status: 'requesting', accuracyM: null, message: null });
+    watchRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        setUserPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setGeo({ status: 'on', accuracyM: pos.coords.accuracy, message: null });
+      },
+      (err) => {
+        const message =
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission was denied. You can still step through directions manually.'
+            : 'Could not determine your location. You can still step through directions manually.';
+        setGeo({ status: err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable', accuracyM: null, message });
+        watchRef.current = null;
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+  }, [geo.status, stopGeo]);
+
+  useEffect(() => () => { if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current); }, []);
+
+  const useMyLocationAsOrigin = () => {
+    if (!('geolocation' in navigator)) {
+      setGeo({ status: 'unavailable', accuracyM: null, message: 'Geolocation is not available in this browser.' });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setOriginLabel('My location');
+      },
+      () => setGeo({ status: 'denied', accuracyM: null, message: 'Location permission denied; pick a start on the map instead.' }),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+
+  const onHoverInstruction = (ins: PedestrianInstruction | null) => {
+    setHighlight(ins ? { begin: ins.beginShapeIndex, end: Math.max(ins.beginShapeIndex, ins.endShapeIndex) } : null);
+  };
+
+  const canRoute = origin && destination && planner.status !== 'routing';
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className={`rr-app ${panelOpen ? '' : 'panel-collapsed'}`}>
+      <header className="rr-header">
+        <div className="rr-brand">
+          <span className="rr-logo" aria-hidden>⛑</span>
+          <div>
+            <h1>RouteRescue</h1>
+            <p>Pedestrian-first navigation for San Francisco</p>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+        <button type="button" className="rr-btn rr-btn-ghost rr-panel-toggle" onClick={() => setPanelOpen((v) => !v)} aria-expanded={panelOpen}>
+          {panelOpen ? 'Hide panel' : 'Show panel'}
         </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </header>
+      <main className="rr-main">
+        <aside className="rr-panel" aria-label="Route planner">
+          {navigating && planner.selected ? (
+            <NavigationView
+              route={planner.selected}
+              onExit={() => setNavigating(false)}
+              onActiveChange={setHighlight}
+              userPosition={userPosition}
+              geoState={geo}
+              onToggleGeo={toggleGeo}
+            />
+          ) : (
+            <>
+              <LocationInput
+                label="Start"
+                value={origin}
+                valueLabel={originLabel}
+                picking={pickMode === 'origin'}
+                onPickToggle={() => setPickMode((m) => (m === 'origin' ? null : 'origin'))}
+                onSelect={(p, l) => { setOrigin(p); setOriginLabel(l); }}
+                onClear={() => { setOrigin(null); setOriginLabel(null); planner.clear(); }}
+                extraActions={[
+                  { label: 'Lick-Wilmerding', title: LWHS.name, onClick: () => { setOrigin({ lat: LWHS.lat, lng: LWHS.lng }); setOriginLabel(LWHS.name); } },
+                  { label: 'My location', onClick: useMyLocationAsOrigin },
+                ]}
+              />
+              <LocationInput
+                label="Destination"
+                value={destination}
+                valueLabel={destinationLabel}
+                picking={pickMode === 'destination'}
+                onPickToggle={() => setPickMode((m) => (m === 'destination' ? null : 'destination'))}
+                onSelect={(p, l) => { setDestination(p); setDestinationLabel(l); }}
+                onClear={() => { setDestination(null); setDestinationLabel(null); planner.clear(); }}
+                extraActions={[{ label: 'Lick-Wilmerding', title: LWHS.name, onClick: () => { setDestination({ lat: LWHS.lat, lng: LWHS.lng }); setDestinationLabel(LWHS.name); } }]}
+              />
+              <div className="rr-mode"><span className="rr-badge rr-badge-ok">Walking</span> <small>Pedestrian costing only; no car or bike routing.</small></div>
+              <SafetySlider value={options.preference} onChange={(v) => setOptions((o) => ({ ...o, preference: v }))} />
+              <label className="rr-check">
+                <input type="checkbox" checked={options.avoidSteps} onChange={(e) => setOptions((o) => ({ ...o, avoidSteps: e.target.checked }))} /> Avoid stairs
+              </label>
+              <button type="button" className="rr-btn rr-btn-primary rr-btn-block" disabled={!canRoute} onClick={() => void planner.calculate()}>
+                {planner.status === 'routing' ? 'Calculating…' : planner.comparison ? 'Recalculate route' : 'Calculate walking route'}
+              </button>
+              {geo.message && !navigating && <p className="rr-inline-error">{geo.message}</p>}
+              {planner.status === 'error' && planner.error && (
+                <div className="rr-error" role="alert">
+                  <strong>Couldn't route.</strong> {planner.error}
+                </div>
+              )}
+              {planner.comparison && (
+                <RouteResults
+                  comparison={planner.comparison}
+                  selected={planner.selected}
+                  onSelect={planner.selectRoute}
+                  onHoverInstruction={onHoverInstruction}
+                  onStartNavigation={() => setNavigating(true)}
+                  showQuality={showQuality}
+                  onToggleQuality={setShowQuality}
+                  stale={planner.stale || planner.status === 'routing'}
+                  enriching={planner.status === 'enriching'}
+                />
+              )}
+              {!planner.comparison && planner.status === 'idle' && (
+                <div className="rr-empty">
+                  <p>Pick a start and destination anywhere in San Francisco. The map opens at {LWHS.name}.</p>
+                  <p>Routes come from a real OpenStreetMap-based pedestrian router. Sidewalk, crossing and side-of-street notes are shown only where the map data supports them.</p>
+                </div>
+              )}
+            </>
+          )}
+        </aside>
+        <section className="rr-map-wrap">
+          {pickMode && <div className="rr-pick-banner">Click the map to set the {pickMode === 'origin' ? 'start' : 'destination'} · <button type="button" onClick={() => setPickMode(null)}>cancel</button></div>}
+          <MapView
+            origin={origin}
+            destination={destination}
+            pickMode={pickMode}
+            onPick={onPick}
+            onMoveOrigin={(p) => { setOrigin(p); setOriginLabel(null); }}
+            onMoveDestination={(p) => { setDestination(p); setDestinationLabel(null); }}
+            comparison={planner.comparison}
+            selected={planner.selected}
+            onSelectRoute={planner.selectRoute}
+            showQuality={showQuality}
+            highlight={highlight}
+            userPosition={userPosition}
+            followUser={navigating && geo.status === 'on'}
+          />
+          {!panelOpen && (
+            <button type="button" className="rr-btn rr-btn-primary rr-fab" onClick={() => setPanelOpen(true)}>Plan route</button>
+          )}
+        </section>
+      </main>
+      <footer className="rr-footer">Map data © OpenStreetMap contributors · Routing: Valhalla public instance ({new URL(CONFIG.valhallaUrl).host}) · No paid APIs, no AI.</footer>
+    </div>
+  );
 }
-
-export default App

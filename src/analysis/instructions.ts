@@ -1,6 +1,6 @@
 import type { EdgeQuality, InstructionKind, Maneuver, PedestrianInstruction, RawRoute, SegmentCategory, SideDetermination } from '../types';
 import type { RoadWay } from '../geo/sideOfStreet';
-import { determineSideFromGeometry, sideFromSidewalkFlag } from '../geo/sideOfStreet';
+import { determineSideFromGeometry, sideFromOsmTagAndDirection } from '../geo/sideOfStreet';
 
 /** Valhalla maneuver type codes we care about. */
 export const ManeuverType = {
@@ -131,24 +131,33 @@ function infraDetail(
       return { detail: 'Sidewalks are mapped on both sides of this street.', side: null, limitation: null };
     }
     if (flags.size === 1 && flags.has('road-sidewalk-one-side')) {
-      const sides = new Set(roadQs.map((q) => q.edge.sidewalk));
-      if (sides.size === 1) {
-        const side = sideFromSidewalkFlag(roadQs[0].edge.sidewalk, streetName);
-        if (side) {
-          return {
-            detail: `Sidewalk is mapped on your ${side.side} side only; walk on that side.`,
-            side,
-            limitation: null,
-          };
+      // Determine side per edge from OSM tag + way direction; require agreement across the chunk.
+      const sides = new Set<string>();
+      let det: SideDetermination | null = null;
+      for (const q of roadQs) {
+        const slice = geometry.slice(q.edge.beginShapeIndex, q.edge.endShapeIndex + 1);
+        const d = sideFromOsmTagAndDirection(slice, q.edge.osmTags, q.edge.osmGeometry, streetName);
+        if (!d) {
+          sides.add('?');
+          continue;
         }
+        sides.add(d.side);
+        det = det ?? d;
       }
-      return { detail: 'A sidewalk is mapped on one side only; the side could not be resolved.', side: null, limitation: 'Mixed one-sided sidewalk tags along this stretch.' };
+      if (det && sides.size === 1) {
+        return { detail: `Sidewalk is mapped on your ${det.side} side only; walk on that side (from OSM tags and way direction).`, side: det, limitation: null };
+      }
+      return {
+        detail: 'A sidewalk is mapped on one side of this street only; which side relative to you could not be determined.',
+        side: null,
+        limitation: roadQs.some((q) => q.edge.osmGeometry) ? 'Mixed or ambiguous one-sided sidewalk tags along this stretch.' : 'Side of street unavailable (OSM way direction not loaded).',
+      };
     }
     if (flags.size === 1 && flags.has('road-no-sidewalk')) {
       return { detail: 'No sidewalk is mapped on this street; take extra care.', side: null, limitation: null };
     }
     if (flags.has('road-unknown') && flags.size === 1) {
-      return { detail: 'Sidewalk-side information is unavailable for this segment.', side: null, limitation: 'No sidewalk tags in OSM for this street.' };
+      return { detail: 'Sidewalk-side information is unavailable for this segment.', side: null, limitation: 'Neither the routing engine nor loaded OSM tags record a sidewalk for this street.' };
     }
     return { detail: 'Sidewalk coverage varies along this stretch.', side: null, limitation: 'Mixed sidewalk data along this stretch.' };
   }

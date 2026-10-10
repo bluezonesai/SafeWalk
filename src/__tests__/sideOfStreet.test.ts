@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { determineSideFromGeometry, sideFromSidewalkFlag } from '../geo/sideOfStreet';
+import { determineSideFromGeometry, osmSidewalkSide, sideFromOsmTagAndDirection } from '../geo/sideOfStreet';
 import { straightLine } from './fixtures';
 
 const LAT = 37.7222;
@@ -49,11 +49,24 @@ describe('determineSideFromGeometry', () => {
   });
 });
 
-describe('sideFromSidewalkFlag', () => {
-  it('only resolves one-sided flags', () => {
-    expect(sideFromSidewalkFlag('left', 'X')?.side).toBe('left');
-    expect(sideFromSidewalkFlag('right', 'X')?.side).toBe('right');
-    expect(sideFromSidewalkFlag('both', 'X')).toBeNull();
-    expect(sideFromSidewalkFlag('none', 'X')).toBeNull();
+describe('osmSidewalkSide', () => {
+  it('reads sidewalk and sidewalk:left/right tags', () => {
+    expect(osmSidewalkSide({ sidewalk: 'left' })).toBe('left');
+    expect(osmSidewalkSide({ 'sidewalk:right': 'yes' })).toBe('right');
+    expect(osmSidewalkSide({ 'sidewalk:right': 'yes', 'sidewalk:left': 'yes' })).toBeNull();
+    expect(osmSidewalkSide({ sidewalk: 'both' })).toBeNull();
+    expect(osmSidewalkSide(undefined)).toBeNull();
+  });
+});
+
+describe('sideFromOsmTagAndDirection', () => {
+  const way = straightLine(5, 10); // south -> north node order
+  it('keeps the OSM side when travelling with node order and flips against it', () => {
+    expect(sideFromOsmTagAndDirection(way, { sidewalk: 'left' }, way, 'X')?.side).toBe('left');
+    expect(sideFromOsmTagAndDirection([...way].reverse(), { sidewalk: 'left' }, way, 'X')?.side).toBe('right');
+  });
+  it('refuses without a one-sided tag or geometry', () => {
+    expect(sideFromOsmTagAndDirection(way, { sidewalk: 'both' }, way, 'X')).toBeNull();
+    expect(sideFromOsmTagAndDirection(way, { sidewalk: 'left' }, undefined, 'X')).toBeNull();
   });
 });

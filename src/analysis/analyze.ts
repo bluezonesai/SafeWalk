@@ -8,7 +8,9 @@ export function enrichEdges(edges: RouteEdge[], enrichment: OverpassEnrichment |
   if (!enrichment) return edges;
   return edges.map((e) => {
     const tags = e.wayId !== undefined ? enrichment.tagsByWay.get(e.wayId) : undefined;
-    return tags ? { ...e, osmTags: tags } : e;
+    const geom = e.wayId !== undefined ? enrichment.geometryByWay.get(e.wayId) : undefined;
+    if (!tags && !geom) return e;
+    return { ...e, ...(tags ? { osmTags: tags } : {}), ...(geom ? { osmGeometry: geom } : {}) };
   });
 }
 

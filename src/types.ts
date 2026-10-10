@@ -59,6 +59,8 @@ export interface RouteEdge {
   endNodeType?: string;
   /** Raw OSM tags for the way, if Overpass enrichment succeeded. */
   osmTags?: Record<string, string>;
+  /** OSM way node geometry (in OSM node order), if Overpass enrichment succeeded. */
+  osmGeometry?: LatLng[];
 }
 
 export type Knowledge = 'known' | 'unknown';
@@ -106,7 +108,7 @@ export interface SideDetermination {
   /** Name of the street whose side we determined. */
   streetName: string | null;
   distanceM: number;
-  method: 'valhalla-sidewalk-flag' | 'parallel-road-geometry';
+  method: 'osm-tag-and-way-direction' | 'parallel-road-geometry';
 }
 
 export type InstructionKind = 'start' | 'turn' | 'continue' | 'cross' | 'steps' | 'arrive' | 'info';

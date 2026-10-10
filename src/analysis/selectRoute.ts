@@ -47,7 +47,7 @@ export function compareRoutes(routes: AnalyzedRoute[], preference: SafetyPrefere
     }
   } else {
     rationale.push(
-      `Chosen over the fastest route because its infrastructure score is ${bestScore ?? 'n/a'} vs ${fastest.score.infrastructureScore ?? 'n/a'}, at a cost of ${formatDuration(dt)} extra walking.`,
+      `Chosen over the fastest route because its infrastructure score is ${bestScore ?? 'n/a'} vs ${fastest.score.infrastructureScore ?? 'n/a'}, ${dt < 30 ? 'with virtually no extra walking time' : `at a cost of ${formatDuration(dt)} extra walking`}.`,
     );
   }
   if (routes.some((r) => r.score.infrastructureScore === null)) {

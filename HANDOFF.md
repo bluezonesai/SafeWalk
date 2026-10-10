@@ -1,0 +1,47 @@
+# HANDOFF
+
+_Last updated: 2026-10-10 (session 1)._
+
+## Exact state
+- Repo: `~/Developer/RouteRescue`, branch `main`.
+- **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
+- Dev server: `npm run dev` → http://localhost:5173
+- `npm run check` (lint + 55 unit tests + build) passes.
+- `npm run test:live` (7 live tests vs. public Valhalla) passed at the time of writing;
+  the Overpass test logs "unreachable" when mirrors are down and still passes (by design).
+
+## What works end-to-end (verified in headless Chrome, zero console errors)
+- Open `/?from=37.7222,-122.4490&to=37.7281,-122.4410&safety=50&go=1` → three real routes,
+  scores 83/82/70, crossing instructions, data-quality overlay, navigation view, mobile layout.
+- Safety slider changes both costing and selection (live-verified on LWHS → Glen Park).
+- Ocean point → clear error, no fake route (snapping guard).
+
+## Commands run this session
+```
+npm create vite@latest RouteRescue -- --template react-ts
+npm i leaflet react-leaflet; npm i -D @types/leaflet vitest @testing-library/react @testing-library/jest-dom jsdom
+npm run check; LIVE=1 npx vitest run src/validation
+```
+
+## Key decisions (why)
+- Valhalla FOSSGIS instance: only key-less public pedestrian router with alternates and
+  per-edge attributes. OSRM demo has no foot profile; ORS needs a key.
+- Engine `sidewalk` flag is NOT travel-relative (verified live on Moraga St). Never claim a
+  side from it; see docs/ARCHITECTURE.md §4B.
+- Unknown ≠ safe: unknown segments get low quality and reduce confidence.
+- Overpass is optional; app must demo without it.
+
+## Remaining bugs / rough edges
+- Overpass mirrors flaky → side-of-street for centreline streets and crossing markings often
+  show as unavailable. Not a code bug, but hurts the demo. See ROADMAP priority 1.
+- Long routes produce many instructions.
+
+## Next concrete actions
+1. Create the GitHub repo and push (user action or with explicit go-ahead):
+   `gh repo create RouteRescue --private --source=. --push`
+2. ROADMAP priority 1 (cache / pre-fetched OSM tags for the LWHS area).
+3. ROADMAP priority 3 (name the street being crossed).
+
+## Git identity
+Repo-local `user.name=bluezonesai`, `user.email=223541734+bluezonesai@users.noreply.github.com`
+(the account `gh auth status` reports). No bot or AI identity is used anywhere.

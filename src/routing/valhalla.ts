@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { decodePolyline } from '../geo/polyline';
-import { isValidLatLng } from '../geo/geometry';
+import { haversineM, isValidLatLng } from '../geo/geometry';
 import type { LatLng, Maneuver, RawRoute, RouteEdge, RouteRequest, SidewalkFlag } from '../types';
 import { costingForPreference } from './costing';
 import { RoutingError, valhallaErrorMessage } from './errors';
@@ -72,8 +72,8 @@ export class ValhallaProvider implements RoutingProvider {
     const costing = costingForPreference(req);
     const body = {
       locations: [
-        { lat: req.origin.lat, lon: req.origin.lng, type: 'break' },
-        { lat: req.destination.lat, lon: req.destination.lng, type: 'break' },
+        { lat: req.origin.lat, lon: req.origin.lng, type: 'break', search_cutoff: MAX_SNAP_M },
+        { lat: req.destination.lat, lon: req.destination.lng, type: 'break', search_cutoff: MAX_SNAP_M },
       ],
       costing: 'pedestrian',
       costing_options: { pedestrian: costing },
@@ -86,6 +86,7 @@ export class ValhallaProvider implements RoutingProvider {
       throw new RoutingError('empty-response', 'Routing service returned no route.');
     }
     const routes: RawRoute[] = [this.toRawRoute(data.trip, 'primary')];
+    assertSnappedNear(routes[0], req.origin, req.destination);
     (data.alternates ?? []).forEach((alt, i) => {
       if (alt?.trip?.legs?.length) routes.push(this.toRawRoute(alt.trip, `alt-${i + 1}`));
     });
@@ -194,6 +195,28 @@ export class ValhallaProvider implements RoutingProvider {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
     }
+  }
+}
+
+/** Max distance (m) a start/end may be snapped to the walking network before we refuse. */
+export const MAX_SNAP_M = 250;
+
+/**
+ * Public Valhalla instances may snap a far-away point (e.g. in the ocean) to the nearest
+ * land many km away and still return a "route". Refuse rather than show a misleading result.
+ */
+export function assertSnappedNear(route: RawRoute, origin: LatLng, destination: LatLng): void {
+  const g = route.geometry;
+  if (g.length < 2) throw new RoutingError('empty-geometry', 'Routing service returned an empty route.');
+  const dStart = haversineM(g[0], origin);
+  const dEnd = haversineM(g[g.length - 1], destination);
+  if (dStart > MAX_SNAP_M || dEnd > MAX_SNAP_M) {
+    const which = dStart > MAX_SNAP_M ? 'start point' : 'destination';
+    const d = Math.round(Math.max(dStart, dEnd));
+    throw new RoutingError(
+      'snapped-too-far',
+      `The nearest walkable path to your ${which} is about ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'} away. Move the marker closer to a street or path.`,
+    );
   }
 }
 

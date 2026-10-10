@@ -204,7 +204,7 @@ function classifyRoad(edge: RouteEdge, arterial: boolean) {
     return { quality: Q.roadSidewalkBoth, category: 'road-sidewalk-both' as const, knowledge: 'known' as const, notes };
   }
   if (edge.sidewalk === 'left' || edge.sidewalk === 'right') {
-    notes.push(`Engine: sidewalk on the ${edge.sidewalk} only`);
+    notes.push('Engine: sidewalk on one side only');
     return { quality: Q.roadSidewalkOneSide, category: 'road-sidewalk-one-side' as const, knowledge: 'known' as const, notes };
   }
   notes.push('No sidewalk information mapped for this street');

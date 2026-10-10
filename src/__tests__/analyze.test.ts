@@ -13,7 +13,7 @@ describe('analyzeRoute', () => {
   });
   it('merges Overpass tags by way id and notes when enrichment is absent', () => {
     const edges = [edge({ use: 'road', lengthM: 50, wayId: 42, beginShapeIndex: 0, endShapeIndex: 1 })];
-    const enriched = enrichEdges(edges, { tagsByWay: new Map([[42, { sidewalk: 'both' }]]), roads: [], endpoint: 'test' });
+    const enriched = enrichEdges(edges, { tagsByWay: new Map([[42, { sidewalk: 'both' }]]), roads: [], geometryByWay: new Map(), endpoint: 'test' });
     expect(enriched[0].osmTags?.sidewalk).toBe('both');
     const raw = rawRoute(straightLine(2), [maneuver(1, 'Walk.', 0, 1, 50), maneuver(4, 'Arrive.', 1, 1, 0)]);
     const a = analyzeRoute(raw, edges, { preference: 0.5, avoidSteps: false }, null);
