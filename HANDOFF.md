@@ -46,6 +46,7 @@ if needed; ~60 lines, uses Node's built-in WebSocket.
 - Long routes produce many instructions.
 
 ## Next concrete actions
+0. When Overpass answers (check `curl --data-urlencode 'data=[out:json];way(id:8918598);out tags;' https://overpass.kumi.systems/api/interpreter`), capture docs/screenshots/07 and 08 (see BRAND.md) and commit.
 1. Create the GitHub repo and push (user action or with explicit go-ahead):
    `gh repo create RouteRescue --private --source=. --push`
 2. ROADMAP priority 1 (cache / pre-fetched OSM tags for the LWHS area).

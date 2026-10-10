@@ -48,8 +48,8 @@ Logo mark: blue rounded square, white curved route, green origin dot, orange des
 | `04-map-only-satellite.png` | Map-only hero shot, LWHS → Glen Park, panel hidden |
 | `05-mobile.png` | Phone layout (390×844) |
 | `06-nav-streets.png` | Navigation view with data-quality overlay on streets basemap |
-| `07-photo-spots.png` | Photo spots panel with camera markers on satellite |
-| `08-nav-photo-spot.png` | Navigation step with a "Photo spot here" call-out |
+| `07-photo-spots.png` | *Not yet captured*: photo spots panel with camera markers. Overpass mirrors were down on 2026-10-10 afternoon; open the LWHS → Glen Park route when they are up and screenshot the "Photo spots along the way" section. |
+| `08-nav-photo-spot.png` | *Not yet captured*: navigation step with a "Photo spot here" call-out (same route, step near Balboa Park). |
 | `logo-512.png` | Logo mark |
 
 Regenerate any shot with the headless-Chrome script described in HANDOFF.md.
