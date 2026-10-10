@@ -3,7 +3,7 @@
 _Last updated: 2026-10-10 (session 1)._
 
 ## Exact state
-- Repo: `~/Developer/RouteRescue`, branch `main`.
+- Repo: `~/Developer/RouteRescue`, branch `main`, latest working commit `9b804ca` (+ this HANDOFF touch-up).
 - **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
 - Dev server: `npm run dev` → http://localhost:5173
 - `npm run check` (lint + 55 unit tests + build) passes.
