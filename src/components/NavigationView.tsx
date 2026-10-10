@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { formatDistance, formatDuration } from '../geo/geometry';
 import { nearestShapeIndex, type GeoState } from '../geo/navigation';
 import type { AnalyzedRoute, LatLng } from '../types';
+import type { PhotoSpot } from '../data/photoSpots';
 
 interface Props {
   route: AnalyzedRoute;
@@ -10,6 +11,8 @@ interface Props {
   userPosition: LatLng | null;
   geoState: GeoState;
   onToggleGeo: () => void;
+  photoSpots: PhotoSpot[];
+  onFocusSpot: (s: PhotoSpot) => void;
 }
 
 export function NavigationView(props: Props) {
@@ -29,6 +32,12 @@ export function NavigationView(props: Props) {
     return arr;
   }, [steps]);
   const remainingM = Math.max(0, route.raw.distanceM - cumulative[idx]);
+  const nearbySpots = useMemo(() => {
+    if (!current) return [];
+    const lo = current.beginShapeIndex;
+    const hi = Math.max(current.endShapeIndex, next?.endShapeIndex ?? current.endShapeIndex);
+    return props.photoSpots.filter((s) => s.shapeIndex >= lo && s.shapeIndex <= hi);
+  }, [current, next, props.photoSpots]);
   const remainingS = (remainingM / route.raw.distanceM) * route.raw.durationS;
 
   useEffect(() => {
@@ -65,6 +74,19 @@ export function NavigationView(props: Props) {
         <div className="rr-nav-next">
           <span className="rr-nav-next-label">Then</span> {next.text}
           {next.kind === 'cross' && next.detail ? ` — ${next.detail}` : ''}
+        </div>
+      )}
+      {nearbySpots.length > 0 && (
+        <div className="rr-nav-spot">
+          <span aria-hidden>📷</span>
+          <div>
+            <strong>Photo spot {nearbySpots[0].shapeIndex <= current.endShapeIndex ? 'here' : 'coming up'}:</strong>{' '}
+            {nearbySpots.map((s, i) => (
+              <button key={s.id} type="button" className="rr-link" onClick={() => props.onFocusSpot(s)}>
+                {s.name} ({s.kind.toLowerCase()}, {s.offRouteM} m off route){i < nearbySpots.length - 1 ? ', ' : ''}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <div className="rr-nav-controls">

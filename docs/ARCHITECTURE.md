@@ -151,6 +151,16 @@ is why routes there show explicit crossing steps.
 axis is ≥ 45° from the crossing direction, giving "Cross Ocean Avenue at the mapped pedestrian
 crossing". Without Overpass data the generic wording is kept.
 
+## 4b. Photo spots (`src/data/photoSpots.ts`)
+
+One Overpass query per selected route: the route is subsampled to ≤ 60 points and used as an
+`around:120` polyline for `tourism` (viewpoint, attraction, artwork, museum, gallery), named
+`historic=*`, named parks/gardens (80 m), named peaks/beaches (240 m) and named fountains (80 m).
+Each hit is positioned by its nearest route point (distance along the route + offset), features
+farther than 240 m are dropped, and duplicates (same name and kind within 50 m) are merged.
+Results are cached per route in memory and localStorage. The UI states that this is a list of
+mapped places, not a quality rating, and distinguishes "lookup unavailable" from "none mapped".
+
 ## 5. Instruction generation (`src/analysis/instructions.ts`)
 
 1. For each engine maneuver, collect the edges inside its shape-index range.
@@ -166,7 +176,7 @@ crossing". Without Overpass data the generic wording is kept.
 
 ## 6. Testing
 
-- `npm test` – 59 unit tests (incl. polyline offset and crossing naming): scoring, costing, selection, instructions (incl. crossing chunks,
+- `npm test` – 66 unit tests (incl. polyline offset, crossing naming, photo spots, Overpass retry): scoring, costing, selection, instructions (incl. crossing chunks,
   merging, both side-of-street methods and the refusal cases), polyline codec, provider error
   mapping, snapping guard, URL state, enrichment.
 - `npm run test:live` – 7 live tests against the public Valhalla instance (LWHS → Nantucket Ave,

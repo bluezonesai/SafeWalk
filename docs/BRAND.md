@@ -48,6 +48,8 @@ Logo mark: blue rounded square, white curved route, green origin dot, orange des
 | `04-map-only-satellite.png` | Map-only hero shot, LWHS → Glen Park, panel hidden |
 | `05-mobile.png` | Phone layout (390×844) |
 | `06-nav-streets.png` | Navigation view with data-quality overlay on streets basemap |
+| `07-photo-spots.png` | Photo spots panel with camera markers on satellite |
+| `08-nav-photo-spot.png` | Navigation step with a "Photo spot here" call-out |
 | `logo-512.png` | Logo mark |
 
 Regenerate any shot with the headless-Chrome script described in HANDOFF.md.

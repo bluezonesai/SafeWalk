@@ -6,7 +6,8 @@ _Last updated: 2026-10-10 (session 1, afternoon)._
 - Repo: `~/Developer/RouteRescue`, branch `main`, latest working commit `8e7b11d` (+ this HANDOFF touch-up).
 - **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
 - Dev server: `npm run dev` → http://localhost:5173
-- `npm run check` (lint + 59 unit tests + build) passes.
+- `npm run check` (lint + 66 unit tests + build) passes.
+- Photo spots feature added (see ARCHITECTURE §4b); Overpass client hardened (retry rounds, id-0 filter, dev proxy).
 - Satellite basemap, sidewalk guidance layer, step zoom, Overpass cache, crossing names added; slideshow kit in docs/BRAND.md + docs/screenshots/.
 - `npm run test:live` (7 live tests vs. public Valhalla) passed at the time of writing;
   the Overpass test logs "unreachable" when mirrors are down and still passes (by design).
@@ -39,8 +40,9 @@ navigates to a `?from=&to=&go=1` URL, optionally evaluates a JS file, captures a
 if needed; ~60 lines, uses Node's built-in WebSocket.
 
 ## Remaining bugs / rough edges
-- Overpass mirrors flaky → side-of-street for centreline streets and crossing markings often
-  show as unavailable. Not a code bug, but hurts the demo. See ROADMAP priority 1.
+- Overpass mirrors shed load (intermittent HTTP 500 on identical queries; verified with curl,
+  independent of User-Agent/Origin). Enrichment, side-of-street and photo spots then show as
+  unavailable with a Try-again button. Not a code bug, but hurts the demo. See ROADMAP priority 1.
 - Long routes produce many instructions.
 
 ## Next concrete actions

@@ -7,6 +7,9 @@ import { RouteResults } from './components/RouteResults';
 import { NavigationView } from './components/NavigationView';
 import type { GeoState } from './geo/navigation';
 import { useRoutePlanner } from './hooks/useRoutePlanner';
+import { usePhotoSpots } from './hooks/usePhotoSpots';
+import { PhotoSpots } from './components/PhotoSpots';
+import type { PhotoSpot } from './data/photoSpots';
 import type { LatLng, PedestrianInstruction, RouteOptions } from './types';
 import { readUrlState, writeUrlState } from './urlState';
 
@@ -31,6 +34,9 @@ export default function App() {
   const watchRef = useRef<number | null>(null);
 
   const planner = useRoutePlanner(origin, destination, options);
+  const photo = usePhotoSpots(planner.selected);
+  const [flyTo, setFlyTo] = useState<{ target: LatLng; nonce: number } | null>(null);
+  const focusSpot = (s: PhotoSpot) => setFlyTo({ target: { lat: s.lat, lng: s.lng }, nonce: Date.now() });
   const autoRan = useRef(false);
 
   // Keep a shareable URL in sync and auto-route when the page was opened with ?go=1.
@@ -140,6 +146,8 @@ export default function App() {
               userPosition={userPosition}
               geoState={geo}
               onToggleGeo={toggleGeo}
+              photoSpots={photo.spots}
+              onFocusSpot={focusSpot}
             />
           ) : (
             <>
@@ -193,6 +201,7 @@ export default function App() {
                   onToggleSidewalks={setShowSidewalks}
                   stale={planner.stale || planner.status === 'routing'}
                   enriching={planner.status === 'enriching'}
+                  photoSection={<PhotoSpots state={photo} onFocus={focusSpot} />}
                 />
               )}
               {!planner.comparison && planner.status === 'idle' && (
@@ -223,6 +232,8 @@ export default function App() {
             showSidewalks={showSidewalks}
             userPosition={userPosition}
             followUser={navigating && geo.status === 'on'}
+            photoSpots={photo.spots}
+            flyTo={flyTo}
           />
           {!panelOpen && (
             <button type="button" className="rr-btn rr-btn-primary rr-fab" onClick={() => setPanelOpen(true)}>Plan route</button>

@@ -6,12 +6,18 @@
 export const CONFIG = {
   /** Valhalla routing engine base URL (FOSSGIS public instance by default). */
   valhallaUrl: (import.meta.env.VITE_VALHALLA_URL as string | undefined) ?? 'https://valhalla1.openstreetmap.de',
-  /** Overpass API endpoints, tried in order. Used only for optional OSM tag enrichment. */
-  overpassUrls: ((import.meta.env.VITE_OVERPASS_URLS as string | undefined) ??
-    'https://overpass.kumi.systems/api/interpreter,https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean),
+  /**
+   * Overpass API endpoints, tried in order. Used only for optional OSM tag enrichment and
+   * photo spots. In dev/preview the Vite proxy paths come first (see vite.config.ts).
+   */
+  overpassUrls:
+    import.meta.env.DEV || import.meta.env.MODE === 'preview'
+      ? ['/api/overpass/kumi', '/api/overpass/coffee', '/api/overpass/de']
+      : ((import.meta.env.VITE_OVERPASS_URLS as string | undefined) ??
+          'https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter,https://overpass-api.de/api/interpreter')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
   /** Nominatim geocoder (OSM). Policy: max 1 request/second, no autocomplete, cache results. */
   nominatimUrl: (import.meta.env.VITE_NOMINATIM_URL as string | undefined) ?? 'https://nominatim.openstreetmap.org',
   /** Map tiles. OSM standard tiles: light use with attribution is permitted; never bulk-download. */
@@ -27,7 +33,7 @@ export const CONFIG = {
   maxRouteKm: 25,
   /** Skip the Overpass road-geometry query when the route bbox exceeds this area (km²). */
   overpassMaxBboxKm2: 6,
-  overpassTimeoutMs: 12000,
+  overpassTimeoutMs: 8000,
   valhallaTimeoutMs: 30000,
 } as const;
 

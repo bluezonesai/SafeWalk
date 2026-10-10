@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import type { PhotoSpot } from '../data/photoSpots';
 import { CONFIG } from '../config';
 import type { AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } from '../types';
 import { offsetPolyline } from '../geo/offset';
@@ -43,12 +44,15 @@ interface Props {
   showSidewalks: boolean;
   userPosition: LatLng | null;
   followUser: boolean;
+  photoSpots: PhotoSpot[];
+  flyTo: { target: LatLng; nonce: number } | null;
 }
 
 const icon = (cls: string, label: string) =>
   L.divIcon({ className: `rr-marker ${cls}`, html: `<span>${label}</span>`, iconSize: [30, 36], iconAnchor: [15, 36] });
 const ORIGIN_ICON = icon('rr-marker-origin', 'A');
 const DEST_ICON = icon('rr-marker-dest', 'B');
+const SPOT_ICON = L.divIcon({ className: 'rr-spot-marker', html: '<span>📷</span>', iconSize: [28, 28], iconAnchor: [14, 14] });
 const USER_ICON = L.divIcon({ className: 'rr-user', html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] });
 
 function ClickHandler({ pickMode, onPick }: { pickMode: PickMode; onPick: (p: LatLng) => void }) {
@@ -74,6 +78,14 @@ function FitRoutes({ comparison }: { comparison: RouteComparison | null }) {
     if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  return null;
+}
+
+function FlyTo({ flyTo }: { flyTo: { target: LatLng; nonce: number } | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (flyTo) map.flyTo([flyTo.target.lat, flyTo.target.lng], Math.max(map.getZoom(), 18), { duration: 0.8 });
+  }, [map, flyTo]);
   return null;
 }
 
@@ -189,6 +201,7 @@ export function MapView(props: Props) {
       <FitRoutes comparison={comparison} />
       <FocusRange route={selected} range={props.focusRange} />
       <Resizer resizeKey={props.resizeKey} />
+      <FlyTo flyTo={props.flyTo} />
       <FollowUser position={props.userPosition} enabled={props.followUser} />
 
       {alternates.map((r) => (
@@ -240,6 +253,23 @@ export function MapView(props: Props) {
           eventHandlers={{ dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); props.onMoveDestination({ lat: ll.lat, lng: ll.lng }); } }}
         />
       )}
+      {props.photoSpots.map((sp) => (
+        <Marker key={sp.id} position={[sp.lat, sp.lng]} icon={SPOT_ICON}>
+          <Popup>
+            <strong>{sp.name}</strong>
+            <br />
+            {sp.kind} · {sp.offRouteM} m off route
+            {sp.description && (
+              <>
+                <br />
+                <em>{sp.description}</em>
+              </>
+            )}
+            <br />
+            <small>Source: OpenStreetMap</small>
+          </Popup>
+        </Marker>
+      ))}
       {props.userPosition && <Marker position={[props.userPosition.lat, props.userPosition.lng]} icon={USER_ICON} interactive={false} />}
     </MapContainer>
   );

@@ -18,6 +18,8 @@
 - [x] Satellite basemap (Esri imagery + transportation labels), navigation step zoom
 - [x] Sidewalk guidance layer (exact on mapped sidewalks, offset on known side)
 - [x] Overpass localStorage cache; "Cross <street>" naming from road geometry
+- [x] Photo spots along the route (OSM tourism/historic/park tags), map markers, nav call-outs
+- [x] Overpass: shared client with two retry rounds, way-id-0 filter, Vite dev proxy, Try again
 
 ## Current priorities
 1. Overpass reliability: localStorage cache is in; still consider pre-fetching tags for the

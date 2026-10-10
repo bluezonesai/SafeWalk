@@ -182,3 +182,15 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .rr-line-side { border-color: #4ade80; border-top-style: dashed; }
 .rr-line-both { border-color: #86efac; border-top-style: dotted; border-top-width: 3px; }
 .rr-line-route { border-color: #1d4ed8; }
+
+.rr-spots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rr-spot { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.rr-spot:hover { background: var(--accent-soft); }
+.rr-spot-icon { font-size: 18px; line-height: 1; }
+.rr-spot-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rr-spot-body small { color: var(--muted); font-size: 11px; }
+.rr-spot-desc { color: var(--text) !important; }
+.rr-spot-marker { background: none; border: none; }
+.rr-spot-marker span { display: flex; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid #f97316; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+.rr-nav-spot { display: flex; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.rr-nav-spot .rr-link { color: #c2410c; font-size: 13px; }

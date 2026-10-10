@@ -22,6 +22,43 @@ interface OverpassElement {
 const ROAD_HIGHWAYS = 'motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service';
 const ROAD_SET = new Set(ROAD_HIGHWAYS.split('|'));
 
+export const OVERPASS_RETRY = { rounds: 2, pauseMs: 1500 } as const;
+
+/**
+ * POST an Overpass query, trying each configured endpoint in order for up to
+ * OVERPASS_RETRY.rounds rounds (public mirrors shed load with intermittent 500s).
+ * Returns the parsed JSON and the endpoint that answered, or null if all failed.
+ */
+export async function overpassPost<T>(query: string, signal?: AbortSignal): Promise<{ json: T; endpoint: string } | null> {
+  for (let round = 0; round < OVERPASS_RETRY.rounds; round++) {
+    if (round > 0) await new Promise((r) => setTimeout(r, OVERPASS_RETRY.pauseMs));
+    for (const endpoint of CONFIG.overpassUrls) {
+      if (signal?.aborted) return null;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), CONFIG.overpassTimeoutMs + 2000);
+      const onAbort = () => controller.abort();
+      signal?.addEventListener('abort', onAbort);
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `data=${encodeURIComponent(query)}`,
+          signal: controller.signal,
+        });
+        if (!res.ok) continue;
+        const json = (await res.json()) as T;
+        return { json, endpoint };
+      } catch {
+        // try the next endpoint
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+      }
+    }
+  }
+  return null;
+}
+
 const cache = new Map<string, OverpassEnrichment>();
 const LS_KEY = 'routerescue.overpass.v1';
 const LS_MAX_ENTRIES = 40;
@@ -73,7 +110,8 @@ export async function fetchOverpassEnrichment(
   bbox: { south: number; west: number; north: number; east: number } | null,
   signal?: AbortSignal,
 ): Promise<OverpassEnrichment | null> {
-  const ids = Array.from(new Set(wayIds)).sort((a, b) => a - b);
+  // Valhalla reports way_id 0 for synthetic edges; Overpass rejects id 0.
+  const ids = Array.from(new Set(wayIds.filter((id) => Number.isInteger(id) && id > 0))).sort((a, b) => a - b);
   if (ids.length === 0) return null;
   const bboxStr = bbox ? `${bbox.south.toFixed(5)},${bbox.west.toFixed(5)},${bbox.north.toFixed(5)},${bbox.east.toFixed(5)}` : '';
   const key = cacheKeyFor(ids, bboxStr);
@@ -90,33 +128,12 @@ export async function fetchOverpassEnrichment(
   if (bbox) parts.push(`way[highway~"^(${ROAD_HIGHWAYS})$"](${bboxStr});out tags geom;`);
   const query = parts.join('\n');
 
-  for (const endpoint of CONFIG.overpassUrls) {
-    if (signal?.aborted) return null;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), CONFIG.overpassTimeoutMs + 2000);
-    const onAbort = () => controller.abort();
-    signal?.addEventListener('abort', onAbort);
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: controller.signal,
-      });
-      if (!res.ok) continue;
-      const json = (await res.json()) as { elements?: OverpassElement[] };
-      const result = parseElements(json.elements ?? [], endpoint);
-      cache.set(key, result);
-      writeStore(key, result);
-      return result;
-    } catch {
-      // try next endpoint
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', onAbort);
-    }
-  }
-  return null;
+  const got = await overpassPost<{ elements?: OverpassElement[] }>(query, signal);
+  if (!got) return null;
+  const result = parseElements(got.json.elements ?? [], got.endpoint);
+  cache.set(key, result);
+  writeStore(key, result);
+  return result;
 }
 
 export function parseElements(elements: OverpassElement[], endpoint: string): OverpassEnrichment {

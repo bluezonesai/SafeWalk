@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { formatDistance, formatDuration } from '../geo/geometry';
 import { SCORING_CONFIG } from '../analysis/scoring';
 import type { AnalyzedRoute, PedestrianInstruction, RouteComparison } from '../types';
@@ -17,6 +17,7 @@ interface Props {
   onToggleSidewalks: (v: boolean) => void;
   stale: boolean;
   enriching: boolean;
+  photoSection?: ReactNode;
 }
 
 function routeLabels(r: AnalyzedRoute, c: RouteComparison): string[] {
@@ -186,6 +187,8 @@ export function RouteResults(props: Props) {
           ))}
         </ol>
       </section>
+
+      {props.photoSection}
 
       {selected.limitations.length > 0 && (
         <section className="rr-section rr-limits">

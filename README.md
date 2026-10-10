@@ -25,6 +25,9 @@ open-source routing engine (Valhalla). The initial map focus is Lick-Wilmerding 
   dashed green offset to the known side of a street (approximate, 4.5 m from centreline), dotted
   on both sides when both are mapped, plain blue when the sidewalk position is unknown.
 - Streets / **Satellite** basemap toggle; navigation mode zooms into each step.
+- **Photo spots along the way**: viewpoints, artwork, murals, parks, landmarks and fountains
+  mapped in OpenStreetMap within 120 m of the route, listed with distance along the route,
+  shown as camera markers on the map, and surfaced in navigation when you reach one.
 - Data-quality overlay colouring the route by segment category; explicit "Data limitations" panel.
 - Honest failure: routing errors show a message and keep the map; nothing is faked.
 
@@ -66,8 +69,10 @@ Full details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   recalculation when the slider changes). Point at your own Valhalla for heavier use.
 - **Geocoding:** Nominatim (`nominatim.openstreetmap.org`). Search only on submit (no
   autocomplete), throttled to 1 request/second, cached in memory and localStorage.
-- **OSM tags:** Overpass API (several public mirrors, tried in order). Optional; frequently
-  overloaded. When unavailable the UI says so.
+- **OSM tags and photo spots:** Overpass API (three public mirrors, two retry rounds, cached in
+  localStorage). Optional; the mirrors shed load with intermittent 500s. When unavailable the UI
+  says so and offers "Try again". During `npm run dev`/`preview`, Vite proxies these requests
+  (`/api/overpass/*`) so the browser never sees opaque CORS failures from error pages.
 
 ## Limitations (honest list)
 
