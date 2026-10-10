@@ -38,6 +38,8 @@ interface Props {
   highlight: { begin: number; end: number } | null;
   /** When set, the map zooms to this shape range (navigation mode). */
   focusRange: { begin: number; end: number } | null;
+  /** Change this value whenever the map container's size changes (e.g. panel toggled). */
+  resizeKey: string | number;
   showSidewalks: boolean;
   userPosition: LatLng | null;
   followUser: boolean;
@@ -72,6 +74,15 @@ function FitRoutes({ comparison }: { comparison: RouteComparison | null }) {
     if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  return null;
+}
+
+function Resizer({ resizeKey }: { resizeKey: string | number }) {
+  const map = useMap();
+  useEffect(() => {
+    const t = setTimeout(() => map.invalidateSize(), 60);
+    return () => clearTimeout(t);
+  }, [map, resizeKey]);
   return null;
 }
 
@@ -177,6 +188,7 @@ export function MapView(props: Props) {
       <ClickHandler pickMode={props.pickMode} onPick={props.onPick} />
       <FitRoutes comparison={comparison} />
       <FocusRange route={selected} range={props.focusRange} />
+      <Resizer resizeKey={props.resizeKey} />
       <FollowUser position={props.userPosition} enabled={props.followUser} />
 
       {alternates.map((r) => (

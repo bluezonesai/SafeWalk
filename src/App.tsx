@@ -219,6 +219,7 @@ export default function App() {
             showQuality={showQuality}
             highlight={highlight}
             focusRange={navigating ? highlight : null}
+            resizeKey={`${panelOpen}-${navigating}`}
             showSidewalks={showSidewalks}
             userPosition={userPosition}
             followUser={navigating && geo.status === 'on'}
