@@ -46,14 +46,21 @@ export function NavigationView(props: NavigationViewProps) {
   }, [idx, route]);
 
   // Auto-advance from GPS: pick the instruction containing the nearest shape point if within 30 m of the route.
-  const offRoute = useMemo(() => {
-    if (!props.userPosition) return null;
+  const [offRoute, setOffRoute] = useState<number | null>(null);
+  useEffect(() => {
+    if (!props.userPosition) {
+      setOffRoute(null);
+      return;
+    }
     const { index, distanceM } = nearestShapeIndex(route.raw.geometry, props.userPosition);
-    if (distanceM > 30) return distanceM;
+    if (distanceM > 30) {
+      setOffRoute(distanceM);
+      return;
+    }
+    setOffRoute(null);
     const i = steps.findIndex((s) => index >= s.beginShapeIndex && index < Math.max(s.endShapeIndex, s.beginShapeIndex + 1));
-    if (i >= 0 && i !== idx) setIdx(i);
-    return null;
-  }, [props.userPosition]);
+    if (i >= 0) setIdx(i);
+  }, [props.userPosition, route.raw.geometry, steps]);
 
   return (
     <div className="rr-nav">
