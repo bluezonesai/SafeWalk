@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CONFIG } from './config';
 import { analyzeRoute, compareRoutes } from './analysis';
 import { fetchOverpassEnrichment, fetchPhotoSpots, type OverpassEnrichment, type PhotoSpot } from './data';
-import { bboxAreaKm2, bboxOf, haversineM, padBbox } from './geo';
+import { bboxAreaKm2, bboxOf, estimatePaceMps, haversineM, padBbox } from './geo';
 import { getRoutingProvider, RoutingError } from './routing';
 import type { AnalyzedRoute, LatLng, RawRoute, RouteComparison, RouteEdge, RouteOptions } from './types';
 
@@ -28,7 +28,7 @@ const analyzeAll = (c: Cached, opts: RouteOptions): RouteComparison =>
  * slider/options change (cheap, no network) and a debounced recalculation follows because
  * the options also change the engine costing.
  */
-export function useRoutePlanner(origin: LatLng | null, destination: LatLng | null, options: RouteOptions) {
+export function useRoutePlanner(originIn: LatLng | null, destination: LatLng | null, options: RouteOptions) {
   const [status, setStatus] = useState<PlannerStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [cache, setCache] = useState<Cached | null>(null);
@@ -46,7 +46,8 @@ export function useRoutePlanner(origin: LatLng | null, destination: LatLng | nul
     selectedId = recommendedId;
   }
 
-  const calculate = useCallback(async () => {
+  const calculate = useCallback(async (fromOverride?: LatLng) => {
+    const origin = fromOverride ?? originIn;
     if (!origin || !destination) {
       setStatus('error');
       setError('Choose both a start point and a destination first.');
@@ -84,7 +85,7 @@ export function useRoutePlanner(origin: LatLng | null, destination: LatLng | nul
       setStatus('error');
       setError(err instanceof RoutingError ? err.userMessage : err instanceof Error ? err.message : 'Unknown error');
     }
-  }, [origin, destination, options]);
+  }, [originIn, destination, options]);
 
   // Options changed after a route exists: recalculate with the new costing after a pause.
   useEffect(() => {
@@ -125,4 +126,102 @@ export function usePhotoSpots(route: AnalyzedRoute | null): PhotoSpotsState {
   if (!key) return { status: 'idle', spots: [], retry };
   if (!result || result.key !== key) return { status: 'loading', spots: [], retry };
   return result.spots ? { status: 'done', spots: result.spots, retry } : { status: 'unavailable', spots: [], retry };
+}
+
+export interface LiveFix {
+  lat: number;
+  lng: number;
+  accuracyM: number;
+  heading: number | null;
+  speedMps: number | null;
+  t: number;
+}
+export type LiveStatus = 'off' | 'requesting' | 'on' | 'denied' | 'unavailable';
+export interface LiveLocation {
+  status: LiveStatus;
+  fix: LiveFix | null;
+  message: string | null;
+  /** Median recent walking pace in m/s (1.4 until enough fixes). */
+  paceMps: number;
+  start: () => void;
+  stop: () => void;
+  toggle: () => void;
+  locateOnce: () => Promise<LatLng | null>;
+}
+
+const GEO_OPTS: PositionOptions = { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 };
+const geoMessage = (err: GeolocationPositionError) =>
+  err.code === err.PERMISSION_DENIED
+    ? 'Location permission was denied. You can still step through directions manually.'
+    : 'Could not determine your location. You can still step through directions manually.';
+
+/** Continuous high-accuracy GPS tracking. All processing stays on the device. */
+export function useLiveLocation(): LiveLocation {
+  const [status, setStatus] = useState<LiveStatus>('off');
+  const [fix, setFix] = useState<LiveFix | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [speeds, setSpeeds] = useState<number[]>([]);
+  const watchRef = useRef<number | null>(null);
+
+  const stop = useCallback(() => {
+    if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current);
+    watchRef.current = null;
+    setStatus('off');
+    setFix(null);
+    setMessage(null);
+    setSpeeds([]);
+  }, []);
+
+  const start = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      setStatus('unavailable');
+      setMessage('Geolocation is not available in this browser.');
+      return;
+    }
+    if (watchRef.current !== null) return;
+    setStatus('requesting');
+    setMessage(null);
+    watchRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const c = pos.coords;
+        setFix({ lat: c.latitude, lng: c.longitude, accuracyM: c.accuracy, heading: Number.isFinite(c.heading as number) ? c.heading : null, speedMps: Number.isFinite(c.speed as number) ? c.speed : null, t: pos.timestamp });
+        if (typeof c.speed === 'number') setSpeeds((prev) => [...prev.slice(-9), c.speed as number]);
+        setStatus('on');
+      },
+      (err) => {
+        setStatus(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable');
+        setMessage(geoMessage(err));
+        watchRef.current = null;
+      },
+      GEO_OPTS,
+    );
+  }, []);
+
+  const toggle = useCallback(() => (watchRef.current !== null || status === 'requesting' ? stop() : start()), [start, stop, status]);
+
+  const locateOnce = useCallback(
+    () =>
+      new Promise<LatLng | null>((resolve) => {
+        if (!('geolocation' in navigator)) {
+          setStatus('unavailable');
+          setMessage('Geolocation is not available in this browser.');
+          resolve(null);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          (err) => {
+            setStatus(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable');
+            setMessage(geoMessage(err));
+            resolve(null);
+          },
+          { enableHighAccuracy: true, timeout: 10000 },
+        );
+      }),
+    [],
+  );
+
+  useEffect(() => () => { if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current); }, []);
+
+  return { status, fix, message, paceMps: estimatePaceMps(speeds), start, stop, toggle, locateOnce };
 }

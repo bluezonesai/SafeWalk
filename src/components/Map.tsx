@@ -2,7 +2,8 @@
 import type { AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } from '../types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { Circle, CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import type { LiveLocation } from '../hooks';
 import type { PhotoSpot } from '../data';
 import { CATEGORY_COLORS, CONFIG } from '../config';
 import { offsetPolyline } from '../geo';
@@ -39,7 +40,8 @@ interface MapViewProps {
   focusRange: { begin: number; end: number } | null;
   resizeKey: string | number;
   showSidewalks: boolean;
-  userPosition: LatLng | null;
+  live: LiveLocation;
+  snapped: LatLng | null;
   followUser: boolean;
   photoSpots: PhotoSpot[];
   flyTo: { target: LatLng; nonce: number } | null;
@@ -52,7 +54,8 @@ const ORIGIN_ICON = icon('rr-marker-origin', 'A');
 const DEST_ICON = icon('rr-marker-dest', 'B');
 const SPOT_ICON = L.divIcon({ className: 'rr-spot-marker', html: '<span>📷</span>', iconSize: [28, 28], iconAnchor: [14, 14] });
 const CLOSURE_ICON = L.divIcon({ className: 'rr-closure-marker', html: '<span>✕</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
-const USER_ICON = L.divIcon({ className: 'rr-user', html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] });
+const userIcon = (heading: number | null) =>
+  L.divIcon({ className: 'rr-user', html: `<span style="--heading:${heading ?? 0}deg" class="${heading === null ? '' : 'has-heading'}"></span>`, iconSize: [22, 22], iconAnchor: [11, 11] });
 
 function ClickHandler({ pickMode, onPick }: { pickMode: PickMode; onPick: (p: LatLng) => void }) {
   const map = useMapEvents({
@@ -204,7 +207,7 @@ export function MapView(props: MapViewProps) {
       <FocusRange route={selected} range={props.focusRange} />
       <Resizer resizeKey={props.resizeKey} />
       <FlyTo flyTo={props.flyTo} />
-      <FollowUser position={props.userPosition} enabled={props.followUser} />
+      <FollowUser position={props.live.fix ? { lat: props.live.fix.lat, lng: props.live.fix.lng } : null} enabled={props.followUser} />
 
       {alternates.map((r) => (
         <Polyline
@@ -277,7 +280,20 @@ export function MapView(props: MapViewProps) {
           <Tooltip direction="top" offset={[0, -10]}>Simulated closure {i + 1} (demo, not a real closure)</Tooltip>
         </Marker>
       ))}
-      {props.userPosition && <Marker position={[props.userPosition.lat, props.userPosition.lng]} icon={USER_ICON} interactive={false} />}
+      {props.live.fix && (
+        <>
+          <Circle center={[props.live.fix.lat, props.live.fix.lng]} radius={Math.min(props.live.fix.accuracyM, 150)} pathOptions={{ color: '#2563eb', weight: 1, opacity: 0.5, fillColor: '#2563eb', fillOpacity: 0.1 }} interactive={false} />
+          {props.snapped && <CircleMarker center={[props.snapped.lat, props.snapped.lng]} radius={6} pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#f97316', fillOpacity: 1 }} interactive={false} />}
+          <Marker position={[props.live.fix.lat, props.live.fix.lng]} icon={userIcon(props.live.fix.heading)} interactive={false} zIndexOffset={1000} />
+        </>
+      )}
+      <div className="rr-locate leaflet-top leaflet-left">
+        <div className="leaflet-control">
+          <button type="button" className={`rr-locate-btn ${props.live.status === 'on' ? 'is-active' : ''}`} title="Live location" aria-pressed={props.live.status === 'on'} onClick={props.live.toggle}>
+            {props.live.status === 'requesting' ? '…' : '◎'}
+          </button>
+        </div>
+      </div>
     </MapContainer>
   );
 }

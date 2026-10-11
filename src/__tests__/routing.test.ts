@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ValhallaProvider, RoutingError, clampPreference, costingForPreference, presetForPreference } from '../routing';
 import { decodePolyline, encodePolyline, isValidLatLng } from '../geo';
-import { buildQuery, cumulativeDistances, kindFromTags, parseSpots, simplifyForQuery } from '../data';
+import { buildQuery, kindFromTags, parseSpots, simplifyForQuery } from '../data';
+import { cumulativeDistances } from '../geo';
 import { straightLine } from './fixtures';
 
 describe('polyline codec', () => {

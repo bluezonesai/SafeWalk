@@ -51,6 +51,8 @@ Logo mark: blue rounded square, white curved route, green origin dot, orange des
 | `07-photo-spots.png` | Photo spots panel (sculpture, Balboa Park, mural, Six Degrees) on the LWHS → Glen Park route |
 | `08-nav-photo-spot.png` | Navigation step with "Cross Ocean Avenue" and a "Photo spot coming up" call-out |
 | `09-before-closure.png` / `10-after-closure.png` | Route before and after a simulated closure marker |
+| `11-live-navigation.png` | Live walk mode with GPS fix snapped to the route (emulated position) |
+| `12-off-route.png` | Off-route state with auto-reroute notice (emulated position) |
 | `logo-512.png` | Logo mark |
 
 The finished pitch deck lives in `presentation/` (see its README).

@@ -2,7 +2,7 @@
 import { CONFIG } from './config';
 import type { LatLng, GeocodeResult } from './types';
 import type { RoadWay } from './geo';
-import { haversineM } from './geo';
+import { cumulativeDistances, haversineM } from './geo';
 
 /** Tiny localStorage map with an entry cap; silently no-ops when storage is unavailable. */
 function lsStore<T>(key: string, max: number) {
@@ -249,12 +249,6 @@ export function kindFromTags(t: Record<string, string>): string | null {
   if ((t.natural === 'peak' || t.natural === 'beach') && t.name) return cap(t.natural);
   if (t.amenity === 'fountain' && t.name) return 'Fountain';
   return null;
-}
-
-export function cumulativeDistances(geometry: LatLng[]): number[] {
-  const out = [0];
-  for (let i = 1; i < geometry.length; i++) out.push(out[i - 1] + haversineM(geometry[i - 1], geometry[i]));
-  return out;
 }
 
 export function simplifyForQuery(geometry: LatLng[], maxPoints = PHOTO_SPOT_CONFIG.maxQueryPoints): LatLng[] {

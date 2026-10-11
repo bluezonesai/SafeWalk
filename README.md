@@ -19,8 +19,11 @@ open-source routing engine (Valhalla). The initial map focus is Lick-Wilmerding 
   sidewalk-side instructions only when they can be derived reliably.
 - **Infrastructure score (0–100) + data-confidence (%)** with the formula shown in the UI.
   Unknown data never counts as safe.
-- Navigation view: current step, next step, remaining distance, optional browser geolocation
-  with graceful denial handling.
+- **Live walk mode**: continuous GPS with accuracy ring and heading, your position snapped onto
+  the route, a live "In 40 m: cross Ocean Avenue" strip with distance counting down, ETA from
+  your measured pace, spoken sidewalk and crossing cues (on-device Web Speech), and automatic
+  reroute from where you actually are after three off-route fixes. The GPS trace never leaves the
+  device; only start and end points go to the routing service.
 - **Sidewalk guidance layer**: solid green on separately mapped sidewalks/paths (exact position),
   dashed green offset to the known side of a street (approximate, 4.5 m from centreline), dotted
   on both sides when both are mapped, plain blue when the sidewalk position is unknown.

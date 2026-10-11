@@ -337,3 +337,45 @@ export function nearestShapeIndex(geometry: LatLng[], p: LatLng): { index: numbe
   });
   return { index: best, distanceM: bestD };
 }
+
+export interface RouteProjection {
+  /** Index of the segment start the walker is on. */
+  index: number;
+  /** Metres from the walker to the route. */
+  offRouteM: number;
+  /** Metres along the route from its start to the projected point. */
+  alongM: number;
+  point: LatLng;
+}
+
+/** Project a position onto a route polyline (true segment projection, metres). */
+export function projectOnRoute(geometry: LatLng[], cumulative: number[], p: LatLng): RouteProjection | null {
+  if (geometry.length < 2) return null;
+  const project = makeProjector(p);
+  const line = geometry.map(project);
+  const hit = projectOntoPolyline({ x: 0, y: 0 }, line);
+  if (!hit) return null;
+  const i = hit.segmentIndex;
+  const segLen = cumulative[i + 1] - cumulative[i];
+  const kx = 111320 * Math.cos((p.lat * Math.PI) / 180);
+  return {
+    index: i,
+    offRouteM: hit.distance,
+    alongM: cumulative[i] + hit.t * segLen,
+    point: { lat: p.lat + hit.point.y / 110540, lng: p.lng + hit.point.x / kx },
+  };
+}
+
+/** Robust walking pace from recent GPS speeds (m/s); falls back to 1.4 m/s. */
+export function estimatePaceMps(speeds: number[], fallback = 1.4): number {
+  const ok = speeds.filter((s) => Number.isFinite(s) && s > 0.3 && s < 3);
+  if (ok.length < 3) return fallback;
+  const sorted = [...ok].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+export function cumulativeDistances(geometry: LatLng[]): number[] {
+  const out = [0];
+  for (let i = 1; i < geometry.length; i++) out.push(out[i - 1] + haversineM(geometry[i - 1], geometry[i]));
+  return out;
+}

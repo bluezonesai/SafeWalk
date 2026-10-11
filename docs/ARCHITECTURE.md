@@ -168,6 +168,21 @@ nearest walkable edge(s) from the search. The UI labels them "simulated", the ra
 how many were excluded, and they are encoded in the share URL (`closures=lat,lng;…`). No real
 closure feed is integrated.
 
+## 4d. Live navigation (`src/components/Nav.tsx`, `useLiveLocation` in `src/hooks.ts`)
+
+- `watchPosition` with high accuracy; each fix carries accuracy, heading and speed. Pace is the
+  median of the last ten plausible speeds (0.3–3 m/s), falling back to 1.4 m/s.
+- The fix is projected onto the route polyline (`projectOnRoute`, true segment projection in a
+  local metre grid) giving distance along the route and distance off it. Within 35 m counts as
+  on-route; the current step is the last instruction whose start lies behind the walker.
+- Live strip: distance to the next manoeuvre, remaining distance and ETA from pace. The map
+  shows the raw fix (pulsing dot + heading arrow + accuracy circle) and the snapped point.
+- Off-route for 3 consecutive fixes triggers a reroute from the live position (30 s cooldown,
+  can be disabled; manual "Reroute now" always available).
+- Voice cues use the browser's speech synthesis (on-device, free): each new step is spoken, and
+  the next manoeuvre is pre-announced at 40 m with crossing type and sidewalk side when known.
+- Privacy: the GPS trace is processed in the page only; routing requests contain start/end points.
+
 ## 5. Instruction generation (`src/analysis.ts`)
 
 1. For each engine maneuver, collect the edges inside its shape-index range.

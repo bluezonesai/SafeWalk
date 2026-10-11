@@ -127,7 +127,7 @@ async function main() {
       ['1', 'Choose start and destination', 'Click the map, drag a marker, or search an SF address.'],
       ['2', 'Calculate a real route', 'Up to three pedestrian alternatives from the routing engine.'],
       ['3', 'Adjust the priority', 'Slide between fastest and safety-focused; routes re-rank live.'],
-      ['4', 'Follow pedestrian directions', 'Crossings, stairs, sidewalk side, and a green line where to walk.'],
+      ['4', 'Walk it live', 'GPS snapped to the route, spoken sidewalk and crossing cues, auto-reroute from where you are.'],
     ];
     steps.forEach(([n, h, b], i) => {
       const y = 1.45 + i * 1.28;
@@ -218,7 +218,7 @@ async function main() {
     box(8.85, 1.7, 3.9, 1.5, 'Analysis layer', 'Scoring + confidence · instruction chunking · side-of-street (two verified methods) · route comparison.');
     // row 2
     box(0.6, 3.6, 2.3, 1.5, 'Overpass (optional)', 'OSM tags: crossing markings, sidewalk=*, way geometry. Cached; app works without it.');
-    box(3.35, 3.6, 5.05, 1.5, 'React + TypeScript UI (Leaflet)', 'Map, slider, route cards, directions, sidewalk-guidance layer, photo spots, navigation view, simulated closures.');
+    box(3.35, 3.6, 5.05, 1.5, 'React + TypeScript UI (Leaflet)', 'Map, slider, route cards, directions, sidewalk-guidance layer, photo spots, live walk mode (GPS, voice, reroute), simulated closures.');
     box(8.85, 3.6, 3.9, 1.5, 'Quality', '68 unit tests · 7-route live validation suite · lint · production build · headless-browser UI checks.');
     // planned
     box(0.6, 5.5, 2.3, 1.1, 'Self-hosted Valhalla', 'Docker image + CA extract for unlimited use.', true);
@@ -250,27 +250,30 @@ async function main() {
   // ---------- Slide 8: Differentiation ----------
   {
     const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Pitch' });
-    s.addText('What makes SafeWalk different', { placeholder: 'title' });
+    s.addText('What a general maps app typically gives a pedestrian, and what SafeWalk adds', { placeholder: 'title' });
     const rows = [
-      ['What is drawn', 'A line along the street', 'Where to walk: exact mapped sidewalks in green, known side of street offset, blue when unknown'],
-      ['Crossings', 'Implied by turns', 'Explicit “Cross … at the mapped pedestrian crossing” steps, with marking type when mapped'],
-      ['Sidewalk side', 'Rarely stated', 'Stated only when derivable from geometry; the engine flag alone was verified unreliable'],
-      ['The trade-off', 'Fixed “walking” profile', 'Slider changes engine costing and ranking; formula and inputs shown'],
-      ['Missing data', 'Silent', 'Confidence %, limitation panel, “unknown” never counts as safe'],
+      ['What is drawn', 'A line along the street', 'Where to walk: mapped sidewalks in green, known side of street, blue when unknown'],
+      ['Crossings', 'Implied by turns', 'Explicit “Cross Ocean Avenue at the signalized crossing” steps'],
+      ['Live cues', '“In 50 m, turn left”', 'Spoken sidewalk side and crossing type as you approach, on-device'],
+      ['Off route', 'Silent re-route', 'Tells you how far off you are, then re-routes from your real position'],
+      ['The trade-off', 'One walking profile', 'Slider changes engine costing and ranking; formula shown'],
+      ['Missing data', 'Silent', 'Confidence %, limitations panel, “unknown” never counts as safe'],
+      ['Your location', 'Often tied to an account and location history', 'No account; the GPS trace never leaves the phone'],
     ];
-    const x0 = 0.6, cw = [2.2, 3.6, 6.3], y0 = 1.5, rh = 0.9;
-    T(s, '', { x: x0, y: y0, w: cw[0], h: 0.5 });
-    T(s, 'Typical point-to-point walking directions', { x: x0 + cw[0], y: y0, w: cw[1], h: 0.5, fontSize: 13, bold: true, color: MUTED });
-    T(s, 'SafeWalk', { x: x0 + cw[0] + cw[1], y: y0, w: cw[2], h: 0.5, fontSize: 13, bold: true, color: TEAL });
+    const x0 = 0.6, cw = [1.6, 2.4, 4.3], y0 = 1.45, rh = 0.68;
+    T(s, 'Typical maps app', { x: x0 + cw[0], y: y0, w: cw[1], h: 0.4, fontSize: 12, bold: true, color: MUTED });
+    T(s, 'SafeWalk', { x: x0 + cw[0] + cw[1], y: y0, w: cw[2], h: 0.4, fontSize: 12, bold: true, color: TEAL });
     rows.forEach(([a, b, c], i) => {
-      const y = y0 + 0.6 + i * rh;
-      if (i % 2 === 0) s.addShape(pres.ShapeType.roundRect, { x: x0, y: y - 0.08, w: 12.1, h: rh - 0.05, rectRadius: 0.08, fill: { color: CARD }, line: { color: BORDER, width: 0.75 } });
-      T(s, a, { x: x0 + 0.15, y, w: cw[0] - 0.2, h: rh - 0.2, fontSize: 14, bold: true, color: WHITE, valign: 'middle' });
-      T(s, b, { x: x0 + cw[0], y, w: cw[1] - 0.2, h: rh - 0.2, fontSize: 12, color: ICE, valign: 'middle' });
-      T(s, c, { x: x0 + cw[0] + cw[1], y, w: cw[2] - 0.3, h: rh - 0.2, fontSize: 12, color: WHITE, valign: 'middle' });
+      const y = y0 + 0.45 + i * rh;
+      if (i % 2 === 0) s.addShape(pres.ShapeType.roundRect, { x: x0, y: y - 0.06, w: cw[0] + cw[1] + cw[2], h: rh - 0.04, rectRadius: 0.08, fill: { color: CARD }, line: { color: BORDER, width: 0.75 } });
+      T(s, a, { x: x0 + 0.15, y, w: cw[0] - 0.2, h: rh - 0.16, fontSize: 12, bold: true, color: WHITE, valign: 'middle' });
+      T(s, b, { x: x0 + cw[0], y, w: cw[1] - 0.2, h: rh - 0.16, fontSize: 11, color: ICE, valign: 'middle' });
+      T(s, c, { x: x0 + cw[0] + cw[1], y, w: cw[2] - 0.2, h: rh - 0.16, fontSize: 11, color: WHITE, valign: 'middle' });
     });
-    T(s, '“Typical” describes common point-to-point behaviour in general terms; no specific product is being characterised.', { x: 0.6, y: 6.5, w: 12.1, h: 0.4, fontSize: 10, color: MUTED, italic: true });
-    s.addNotes('We are not claiming other apps are bad; we are describing what point-to-point directions typically leave out. SafeWalk draws where to walk, calls out crossings as their own steps, states the sidewalk side only when the geometry supports it, exposes the fast-versus-safe trade-off with its formula, and is loud about missing data. One engineering detail judges may like: we found the routing engine’s sidewalk flag does not flip with direction of travel, so we refused to use it alone and built two geometry-based methods instead.');
+    s.addImage({ path: await crop('11-live-navigation.png', { x: 0, y: 62, w: 420, h: 740 }, 's8-live.png'), x: 9.6, y: 1.45, w: 2.9, h: 5.11 });
+    T(s, 'Live walk mode: GPS snapped to the route, distance to the next move, voice cues, auto-reroute. Position emulated for the screenshot.', { x: 9.35, y: 6.6, w: 3.4, h: 0.45, fontSize: 9.5, color: MUTED, italic: true });
+    T(s, '“Typical maps app” describes common point-to-point behaviour in general terms; no specific product is being characterised.', { x: 0.6, y: 6.6, w: 8.5, h: 0.35, fontSize: 10, color: MUTED, italic: true });
+    s.addNotes('We are not claiming other apps are bad; we are describing what point-to-point directions typically leave out for a pedestrian. SafeWalk draws where to walk, makes crossings their own steps, and in live walk mode speaks the sidewalk side and crossing type as you approach them, something a car-centric cue like “in 50 metres turn left” does not carry. When you drift off route it says how far and re-routes from your real position. Everything about your location stays on the phone: no account, no history upload. The screenshot on the right is the live mode with an emulated GPS fix.');
   }
 
   // ---------- Slide 9: Demo & validation ----------

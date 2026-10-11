@@ -685,3 +685,13 @@ export function analyzeRoute(
   }
   return { raw, edges: enriched, qualities, score, instructions, spans, osmEnriched, limitations };
 }
+
+/** Plain-language spoken cue for an instruction; distance (m) is optional ("In 40 metres, …"). */
+export function speechCue(ins: PedestrianInstruction, distanceM?: number): string {
+  const lead = distanceM !== undefined && distanceM >= 10 ? `In ${Math.round(distanceM / 5) * 5} metres, ` : '';
+  const body = ins.text.replace(/^(Turn|Walk|Continue|Cross|Keep|Take|Head|Make)/, (m) => m.toLowerCase());
+  const side = ins.side ? ` Use the ${ins.side.side} sidewalk.` : '';
+  const detail = ins.kind === 'cross' && ins.detail ? ` ${ins.detail.replace(/\s*\(OSM\)/, '')}.` : '';
+  const text = `${lead}${lead ? body : ins.text}.${detail}${side}`;
+  return text.replace(/\.\./g, '.');
+}

@@ -7,8 +7,7 @@ import { LocationInput } from './components/Panel';
 import { SafetySlider } from './components/Panel';
 import { RouteResults } from './components/Panel';
 import { NavigationView } from './components/Nav';
-import type { GeoState } from './geo';
-import { useRoutePlanner, usePhotoSpots } from './hooks';
+import { useRoutePlanner, usePhotoSpots, useLiveLocation } from './hooks';
 import { PhotoSpots } from './components/Panel';
 import type { PhotoSpot } from './data';
 
@@ -29,9 +28,8 @@ export default function App() {
   const [highlight, setHighlight] = useState<{ begin: number; end: number } | null>(null);
   const [navigating, setNavigating] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
-  const [geo, setGeo] = useState<GeoState>({ status: 'off', accuracyM: null, message: null });
-  const [userPosition, setUserPosition] = useState<LatLng | null>(null);
-  const watchRef = useRef<number | null>(null);
+  const live = useLiveLocation();
+  const [snapped, setSnapped] = useState<LatLng | null>(null);
 
   const planner = useRoutePlanner(origin, destination, options);
   const photo = usePhotoSpots(planner.selected);
@@ -67,56 +65,22 @@ export default function App() {
     [pickMode],
   );
 
-  const stopGeo = useCallback(() => {
-    if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current);
-    watchRef.current = null;
-    setGeo({ status: 'off', accuracyM: null, message: null });
-    setUserPosition(null);
-  }, []);
-
-  const toggleGeo = useCallback(() => {
-    if (geo.status === 'on' || geo.status === 'requesting') {
-      stopGeo();
-      return;
-    }
-    if (!('geolocation' in navigator)) {
-      setGeo({ status: 'unavailable', accuracyM: null, message: 'Geolocation is not available in this browser.' });
-      return;
-    }
-    setGeo({ status: 'requesting', accuracyM: null, message: null });
-    watchRef.current = navigator.geolocation.watchPosition(
-      (pos) => {
-        setUserPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setGeo({ status: 'on', accuracyM: pos.coords.accuracy, message: null });
-      },
-      (err) => {
-        const message =
-          err.code === err.PERMISSION_DENIED
-            ? 'Location permission was denied. You can still step through directions manually.'
-            : 'Could not determine your location. You can still step through directions manually.';
-        setGeo({ status: err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable', accuracyM: null, message });
-        watchRef.current = null;
-      },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
-    );
-  }, [geo.status, stopGeo]);
-
-  useEffect(() => () => { if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current); }, []);
-
   const useMyLocationAsOrigin = () => {
-    if (!('geolocation' in navigator)) {
-      setGeo({ status: 'unavailable', accuracyM: null, message: 'Geolocation is not available in this browser.' });
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    void live.locateOnce().then((p) => {
+      if (p) {
+        setOrigin(p);
         setOriginLabel('My location');
-      },
-      () => setGeo({ status: 'denied', accuracyM: null, message: 'Location permission denied; pick a start on the map instead.' }),
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
+      }
+    });
   };
+  const rerouteFrom = useCallback(
+    (p: LatLng) => {
+      setOrigin(p);
+      setOriginLabel('My location');
+      void planner.calculate(p);
+    },
+    [planner],
+  );
 
   const onHoverInstruction = (ins: PedestrianInstruction | null) => {
     setHighlight(ins ? { begin: ins.beginShapeIndex, end: Math.max(ins.beginShapeIndex, ins.endShapeIndex) } : null);
@@ -145,9 +109,9 @@ export default function App() {
               route={planner.selected}
               onExit={() => setNavigating(false)}
               onActiveChange={setHighlight}
-              userPosition={userPosition}
-              geoState={geo}
-              onToggleGeo={toggleGeo}
+              onSnapped={setSnapped}
+              onReroute={rerouteFrom}
+              live={live}
               photoSpots={photo.spots}
               onFocusSpot={focusSpot}
             />
@@ -205,7 +169,7 @@ export default function App() {
               <button type="button" className="rr-btn rr-btn-primary rr-btn-block" disabled={!canRoute} onClick={() => void planner.calculate()}>
                 {planner.status === 'routing' ? 'Calculating…' : planner.comparison ? 'Recalculate route' : 'Calculate walking route'}
               </button>
-              {geo.message && !navigating && <p className="rr-inline-error">{geo.message}</p>}
+              {live.message && !navigating && <p className="rr-inline-error">{live.message}</p>}
               {planner.status === 'error' && planner.error && (
                 <div className="rr-error" role="alert">
                   <strong>Couldn't route.</strong> {planner.error}
@@ -258,8 +222,9 @@ export default function App() {
             focusRange={navigating ? highlight : null}
             resizeKey={`${panelOpen}-${navigating}`}
             showSidewalks={showSidewalks}
-            userPosition={userPosition}
-            followUser={navigating && geo.status === 'on'}
+            live={live}
+            snapped={snapped}
+            followUser={navigating && live.status === 'on'}
             photoSpots={photo.spots}
             flyTo={flyTo}
             closures={options.closures}

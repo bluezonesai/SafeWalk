@@ -117,3 +117,21 @@ describe('urlState', () => {
     expect(s.options.avoidSteps).toBeUndefined();
   });
 });
+
+describe('live navigation helpers', () => {
+  it('projects a position onto the route with distance along and off-route', async () => {
+    const { projectOnRoute, cumulativeDistances, estimatePaceMps } = await import('../geo');
+    const geom = straightLine(11, 10); // 100 m northbound
+    const cum = cumulativeDistances(geom);
+    const mPerDegLng = 111320 * Math.cos((geom[0].lat * Math.PI) / 180);
+    const p = { lat: geom[4].lat + 5 / 110540, lng: geom[0].lng + 8 / mPerDegLng }; // 45 m along, 8 m east
+    const r = projectOnRoute(geom, cum, p)!;
+    expect(r.alongM).toBeCloseTo(45, 0);
+    expect(r.offRouteM).toBeCloseTo(8, 0);
+    expect(r.index).toBe(4);
+    expect(r.point.lng).toBeCloseTo(geom[0].lng, 6);
+    expect(projectOnRoute([geom[0]], [0], p)).toBeNull();
+    expect(estimatePaceMps([])).toBe(1.4);
+    expect(estimatePaceMps([1.1, 1.3, 1.2, 9, 0.1])).toBe(1.2);
+  });
+});

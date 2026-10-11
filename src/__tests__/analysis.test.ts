@@ -334,3 +334,14 @@ describe('overpassPost retry', () => {
     expect(r?.json.elements).toEqual([1]);
   });
 });
+
+describe('speechCue', () => {
+  it('builds spoken cues with distance, crossing detail and sidewalk side', async () => {
+    const { speechCue } = await import('../analysis');
+    const base = { id: 'x', lengthM: 10, beginShapeIndex: 0, endShapeIndex: 1, category: null, maneuverType: null, limitation: null } as const;
+    const cross = { ...base, kind: 'cross' as const, text: 'Cross Ocean Avenue at the mapped pedestrian crossing', detail: 'Signalized pedestrian crossing (OSM)', side: null };
+    expect(speechCue(cross, 42)).toBe('In 40 metres, cross Ocean Avenue at the mapped pedestrian crossing. Signalized pedestrian crossing.');
+    const walk = { ...base, kind: 'turn' as const, text: 'Turn left onto Ocean Avenue', detail: null, side: { side: 'right' as const, streetName: 'Ocean Avenue', distanceM: 0, method: 'osm-tag-and-way-direction' as const } };
+    expect(speechCue(walk)).toBe('Turn left onto Ocean Avenue. Use the right sidewalk.');
+  });
+});

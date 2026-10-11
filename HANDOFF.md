@@ -7,7 +7,8 @@ _Last updated: 2026-10-10 (session 1, afternoon)._
 - Repo: `~/Developer/SafeWalk`, branch `main`, latest working commit `8e7b11d` (+ this HANDOFF touch-up).
 - **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
 - Dev server: `npm run dev` → http://localhost:5173
-- `npm run check` (lint + 68 unit tests + build) passes.
+- `npm run check` (lint + 70 unit tests + build) passes.
+- Live walk mode added (ARCHITECTURE §4d); headless screenshots of it use Chrome DevTools geolocation emulation (GEO=lat,lng,acc env in the shot script).
 - Photo spots feature added (see ARCHITECTURE §4b); Overpass client hardened (retry rounds, id-0 filter, dev proxy).
 - Satellite basemap, sidewalk guidance layer, step zoom, Overpass cache, crossing names added; slideshow kit in docs/BRAND.md + docs/screenshots/.
 - `npm run test:live` (7 live tests vs. public Valhalla) passed at the time of writing;

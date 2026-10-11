@@ -24,6 +24,9 @@ export const CONFIG = {
   valhallaTimeoutMs: 30000,
 } as const;
 
+// Live navigation thresholds.
+export const LIVE = { onRouteM: 35, offRouteFixes: 3, rerouteCooldownMs: 30000, preAnnounceM: 40 } as const;
+
 export const LWHS = { name: 'Lick-Wilmerding High School', lat: 37.7222, lng: -122.449 };
 
 // Shareable URL state: ?from=lat,lng&to=lat,lng&safety=0-100&steps=avoid&closures=lat,lng;...&go=1

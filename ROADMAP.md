@@ -21,6 +21,7 @@
 - [x] Photo spots along the route (OSM tourism/historic/park tags), map markers, nav call-outs
 - [x] Overpass: shared client with two retry rounds, way-id-0 filter, Vite dev proxy, Try again
 - [x] Simulated closures (demo): map markers → Valhalla exclude_locations, rationale line, URL state
+- [x] Live walk mode: GPS projection on route, live distances/ETA, voice cues, auto-reroute, locate button
 - [x] Hackathon pitch deck (presentation/): 10 slides, notes, PDF + PNG previews, reproducible generator
 
 ## Current priorities
