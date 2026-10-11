@@ -16,7 +16,6 @@ const ROOT = path.join(__dirname, '..');
 const SHOTS = path.join(ROOT, '..', 'docs', 'screenshots');
 const GEN = path.join(ROOT, 'assets', 'generated');
 const OUT = path.join(ROOT, 'SafeWalk-pitch.pptx');
-const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/lwhs-routes.json'), 'utf8'));
 const constellationStats = JSON.parse(fs.readFileSync(path.join(GEN, 'constellation-stats.json'), 'utf8'));
 
 /** Same palette as the web app (src/index.css): light page, white cards, ink text, primary blue. */
