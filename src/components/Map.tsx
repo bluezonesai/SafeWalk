@@ -1,5 +1,5 @@
 // Leaflet map: basemaps, routes, sidewalk guidance, markers.
-import type { SegmentCategory, AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } from '../types';
+import type { AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } from '../types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
