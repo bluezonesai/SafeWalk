@@ -6,7 +6,7 @@ _Last updated: 2026-10-10 (session 1, afternoon)._
 - Repo: `~/Developer/RouteRescue`, branch `main`, latest working commit `8e7b11d` (+ this HANDOFF touch-up).
 - **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
 - Dev server: `npm run dev` → http://localhost:5173
-- `npm run check` (lint + 66 unit tests + build) passes.
+- `npm run check` (lint + 68 unit tests + build) passes.
 - Photo spots feature added (see ARCHITECTURE §4b); Overpass client hardened (retry rounds, id-0 filter, dev proxy).
 - Satellite basemap, sidewalk guidance layer, step zoom, Overpass cache, crossing names added; slideshow kit in docs/BRAND.md + docs/screenshots/.
 - `npm run test:live` (7 live tests vs. public Valhalla) passed at the time of writing;
@@ -44,6 +44,11 @@ if needed; ~60 lines, uses Node's built-in WebSocket.
   independent of User-Agent/Origin). Enrichment, side-of-street and photo spots then show as
   unavailable with a Try-again button. Not a code bug, but hurts the demo. See ROADMAP priority 1.
 - Long routes produce many instructions.
+
+## Presentation
+`presentation/RouteRescue-pitch.pptx` (10 slides + notes), PDF and PNG previews in `presentation/preview/`,
+generator `presentation/scripts/build-deck.js` (see presentation/README.md). Rendering uses Keynote via
+AppleScript (`scripts/export-keynote.sh`); LibreOffice is not installed on this machine.
 
 ## Next concrete actions
 0. When Overpass answers (check `curl --data-urlencode 'data=[out:json];way(id:8918598);out tags;' https://overpass.kumi.systems/api/interpreter`), capture docs/screenshots/07 and 08 (see BRAND.md) and commit.
