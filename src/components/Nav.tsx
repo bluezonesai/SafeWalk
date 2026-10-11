@@ -47,21 +47,17 @@ export function NavigationView(props: NavigationViewProps) {
   }, [current, onActiveChange]);
 
   // Auto-advance from GPS: pick the instruction containing the nearest shape point if within 30 m of the route.
-  const [offRoute, setOffRoute] = useState<number | null>(null);
-  useEffect(() => {
-    if (!props.userPosition) {
-      setOffRoute(null);
-      return;
+  // GPS: nearest route point, derived during render; auto-advance when a new fix arrives.
+  const gps = useMemo(() => (props.userPosition ? nearestShapeIndex(route.raw.geometry, props.userPosition) : null), [props.userPosition, route.raw.geometry]);
+  const offRoute = gps && gps.distanceM > 30 ? gps.distanceM : null;
+  const [lastFix, setLastFix] = useState(props.userPosition);
+  if (props.userPosition !== lastFix) {
+    setLastFix(props.userPosition);
+    if (gps && gps.distanceM <= 30) {
+      const i = steps.findIndex((s) => gps.index >= s.beginShapeIndex && gps.index < Math.max(s.endShapeIndex, s.beginShapeIndex + 1));
+      if (i >= 0 && i !== idx) setIdx(i);
     }
-    const { index, distanceM } = nearestShapeIndex(route.raw.geometry, props.userPosition);
-    if (distanceM > 30) {
-      setOffRoute(distanceM);
-      return;
-    }
-    setOffRoute(null);
-    const i = steps.findIndex((s) => index >= s.beginShapeIndex && index < Math.max(s.endShapeIndex, s.beginShapeIndex + 1));
-    if (i >= 0) setIdx(i);
-  }, [props.userPosition, route.raw.geometry, steps]);
+  }
 
   return (
     <div className="rr-nav">
