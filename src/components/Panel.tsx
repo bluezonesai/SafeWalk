@@ -1,11 +1,199 @@
+// Sidebar: inputs, slider, route results, photo spots.
 import { useState, type ReactNode } from 'react';
-import { formatDistance, formatDuration } from '../geo/geometry';
-import { SCORING_CONFIG } from '../analysis/scoring';
-import type { AnalyzedRoute, PedestrianInstruction, RouteComparison } from '../types';
-import { CATEGORY_COLORS, CATEGORY_LABELS } from './categories';
-import { getRoutingProvider } from '../routing';
+import { geocode } from '../data';
+import type { GeocodeResult, LatLng, RoutePreset, AnalyzedRoute, PedestrianInstruction, RouteComparison } from '../types';
+import { PRESET_VALUES, presetForPreference, getRoutingProvider } from '../routing';
+import { formatDistance, formatDuration } from '../geo';
+import type { PhotoSpot } from '../data';
+import type { PhotoSpotsState } from '../hooks';
+import { SCORING_CONFIG } from '../analysis';
+import { CATEGORY_COLORS, CATEGORY_LABELS } from './Map';
 
-interface Props {
+interface LocationInputProps {
+  label: string;
+  value: LatLng | null;
+  valueLabel: string | null;
+  picking: boolean;
+  onPickToggle: () => void;
+  onSelect: (p: LatLng, label: string) => void;
+  onClear: () => void;
+  extraActions?: { label: string; onClick: () => void; title?: string }[];
+}
+
+export function LocationInput(props: LocationInputProps) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<GeocodeResult[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const search = async () => {
+    if (query.trim().length < 3) {
+      setError('Type at least 3 characters.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await geocode(query);
+      setResults(r);
+      if (r.length === 0) setError('No matches inside San Francisco. Try a street address or place name.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Search failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rr-field">
+      <label className="rr-label">{props.label}</label>
+      {props.value ? (
+        <div className="rr-chip">
+          <span className="rr-chip-text" title={`${props.value.lat.toFixed(5)}, ${props.value.lng.toFixed(5)}`}>
+            {props.valueLabel ?? `${props.value.lat.toFixed(5)}, ${props.value.lng.toFixed(5)}`}
+          </span>
+          <button type="button" className="rr-chip-x" onClick={props.onClear} aria-label={`Clear ${props.label}`}>×</button>
+        </div>
+      ) : (
+        <form
+          className="rr-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void search();
+          }}
+        >
+          <input
+            type="text"
+            value={query}
+            placeholder="Search an SF address or place"
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label={`${props.label} search`}
+          />
+          <button type="submit" disabled={busy} className="rr-btn rr-btn-secondary">{busy ? '…' : 'Search'}</button>
+        </form>
+      )}
+      {!props.value && results.length > 0 && (
+        <ul className="rr-results" role="listbox">
+          {results.map((r) => (
+            <li key={`${r.osmType}${r.osmId}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  props.onSelect({ lat: r.lat, lng: r.lng }, r.shortName);
+                  setResults([]);
+                  setQuery('');
+                }}
+              >
+                <strong>{r.shortName}</strong>
+                <small>{r.displayName}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="rr-inline-error">{error}</p>}
+      <div className="rr-actions">
+        <button type="button" className={`rr-btn rr-btn-ghost ${props.picking ? 'is-active' : ''}`} onClick={props.onPickToggle}>
+          {props.picking ? 'Click the map…' : props.value ? 'Move on map' : 'Pick on map'}
+        </button>
+        {props.extraActions?.map((a) => (
+          <button key={a.label} type="button" className="rr-btn rr-btn-ghost" onClick={a.onClick} title={a.title}>
+            {a.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface SafetySliderProps {
+  value: number;
+  onChange: (v: number) => void;
+}
+
+const PRESETS: { key: RoutePreset; label: string; hint: string }[] = [
+  { key: 'fastest', label: 'Fastest', hint: 'Shortest walking time; sidewalks not favoured' },
+  { key: 'balanced', label: 'Balanced', hint: 'Moderate preference for sidewalks and footways' },
+  { key: 'safety', label: 'Safety-focused', hint: 'Strongly favours sidewalks, footways and lit streets; avoids alleys and steps' },
+];
+
+export function SafetySlider({ value, onChange }: SafetySliderProps) {
+  const preset = presetForPreference(value);
+  return (
+    <div className="rr-field">
+      <div className="rr-slider-head">
+        <label className="rr-label" htmlFor="rr-safety">Route priority</label>
+        <span className="rr-slider-value">{Math.round(value * 100)}% safety</span>
+      </div>
+      <input
+        id="rr-safety"
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={Math.round(value * 100)}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        aria-valuetext={`${Math.round(value * 100)} percent safety focus`}
+      />
+      <div className="rr-presets" role="group" aria-label="Presets">
+        {PRESETS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            title={p.hint}
+            className={`rr-preset ${preset === p.key ? 'is-active' : ''}`}
+            onClick={() => onChange(PRESET_VALUES[p.key])}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <p className="rr-hint">{PRESETS.find((p) => p.key === preset)?.hint}. Changes the routing engine's pedestrian costing and how alternatives are ranked.</p>
+    </div>
+  );
+}
+
+interface PhotoSpotsProps {
+  state: PhotoSpotsState;
+  onFocus: (spot: PhotoSpot) => void;
+}
+
+export function PhotoSpots({ state, onFocus }: PhotoSpotsProps) {
+  return (
+    <section className="rr-section">
+      <h3 className="rr-h3">Photo spots along the way</h3>
+      {state.status === 'loading' && <p className="rr-hint">Looking up viewpoints, artwork, parks and landmarks near the route…</p>}
+      {state.status === 'unavailable' && (
+        <p className="rr-note">
+          Photo-spot lookup is unavailable right now (OpenStreetMap's Overpass service did not respond). This does not mean there are none.{' '}
+          <button type="button" className="rr-link" onClick={state.retry}>Try again</button>
+        </p>
+      )}
+      {state.status === 'done' && state.spots.length === 0 && <p className="rr-hint">No viewpoints, artwork, parks or landmarks are mapped within 120 m of this route.</p>}
+      {state.spots.length > 0 && (
+        <ul className="rr-spots">
+          {state.spots.map((s) => (
+            <li key={s.id}>
+              <button type="button" className="rr-spot" onClick={() => onFocus(s)}>
+                <span className="rr-spot-icon" aria-hidden>📷</span>
+                <span className="rr-spot-body">
+                  <strong>{s.name}</strong>
+                  <small>
+                    {s.kind} · {formatDistance(s.alongRouteM)} along · {s.offRouteM} m off route
+                  </small>
+                  {s.description && <small className="rr-spot-desc">{s.description}</small>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="rr-hint">Sourced from OpenStreetMap tourism, historic, park and viewpoint tags within 120 m of the route. It is a list of mapped places, not a quality rating.</p>
+    </section>
+  );
+}
+
+interface RouteResultsProps {
   comparison: RouteComparison;
   selected: AnalyzedRoute | null;
   onSelect: (id: string) => void;
@@ -43,7 +231,7 @@ const KIND_ICON: Record<PedestrianInstruction['kind'], string> = {
   info: 'i',
 };
 
-export function RouteResults(props: Props) {
+export function RouteResults(props: RouteResultsProps) {
   const { comparison, selected } = props;
   const [showFormula, setShowFormula] = useState(false);
   if (!selected) return null;

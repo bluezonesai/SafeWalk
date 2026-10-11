@@ -1,16 +1,45 @@
-import { useEffect, useMemo, useState } from 'react';
+// Leaflet map: basemaps, routes, sidewalk guidance, markers.
+import type { SegmentCategory, AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } from '../types';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
-import type { PhotoSpot } from '../data/photoSpots';
+import type { PhotoSpot } from '../data';
 import { CONFIG } from '../config';
-import type { AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } from '../types';
-import { offsetPolyline } from '../geo/offset';
-import { CATEGORY_COLORS } from './categories';
+import { offsetPolyline } from '../geo';
+
+export const CATEGORY_COLORS: Record<SegmentCategory, string> = {
+  sidewalk: '#15803d',
+  footway: '#22c55e',
+  'crossing-marked': '#2563eb',
+  'crossing-unknown': '#7dd3fc',
+  'crossing-unmarked': '#f59e0b',
+  steps: '#a855f7',
+  'road-sidewalk-both': '#86efac',
+  'road-sidewalk-one-side': '#bef264',
+  'road-no-sidewalk': '#dc2626',
+  'road-unknown': '#9ca3af',
+  service: '#fb923c',
+  other: '#6b7280',
+};
+
+export const CATEGORY_LABELS: Record<SegmentCategory, string> = {
+  sidewalk: 'Mapped sidewalk',
+  footway: 'Footway / path',
+  'crossing-marked': 'Marked or signalized crossing',
+  'crossing-unknown': 'Crossing (markings unknown)',
+  'crossing-unmarked': 'Unmarked crossing',
+  steps: 'Steps',
+  'road-sidewalk-both': 'Street, sidewalks both sides',
+  'road-sidewalk-one-side': 'Street, sidewalk one side',
+  'road-no-sidewalk': 'Street, no sidewalk mapped',
+  'road-unknown': 'Street, sidewalk data unknown',
+  service: 'Service way / alley / driveway',
+  other: 'Other',
+};
 
 type PickMode = 'origin' | 'destination' | 'closure' | null;
 export type Basemap = 'streets' | 'satellite';
 
-/** Free, key-less basemaps. Esri World Imagery is permitted with attribution for light use. */
 const BASEMAPS: Record<Basemap, { url: string; attribution: string; maxNativeZoom: number; labels?: string }> = {
   streets: { url: CONFIG.tileUrl, attribution: CONFIG.tileAttribution, maxNativeZoom: 19 },
   satellite: {
@@ -21,11 +50,10 @@ const BASEMAPS: Record<Basemap, { url: string; attribution: string; maxNativeZoo
   },
 };
 const BASEMAP_KEY = 'safewalk.basemap';
-/** Approximate kerb-to-centreline distance used only to draw the sidewalk position. */
 export const SIDEWALK_OFFSET_M = 4.5;
 export const MAX_ZOOM = 20;
 
-interface Props {
+interface MapViewProps {
   origin: LatLng | null;
   destination: LatLng | null;
   pickMode: PickMode;
@@ -37,9 +65,7 @@ interface Props {
   onSelectRoute: (id: string) => void;
   showQuality: boolean;
   highlight: { begin: number; end: number } | null;
-  /** When set, the map zooms to this shape range (navigation mode). */
   focusRange: { begin: number; end: number } | null;
-  /** Change this value whenever the map container's size changes (e.g. panel toggled). */
   resizeKey: string | number;
   showSidewalks: boolean;
   userPosition: LatLng | null;
@@ -73,13 +99,17 @@ function ClickHandler({ pickMode, onPick }: { pickMode: PickMode; onPick: (p: La
 
 function FitRoutes({ comparison }: { comparison: RouteComparison | null }) {
   const map = useMap();
+  const latest = useRef(comparison);
+  useEffect(() => {
+    latest.current = comparison;
+  });
   const key = comparison?.routes.map((r) => r.raw.id + r.raw.distanceM).join('|');
   useEffect(() => {
-    if (!comparison) return;
-    const pts = comparison.routes.flatMap((r) => r.raw.geometry.map((p) => [p.lat, p.lng] as [number, number]));
+    const c = latest.current;
+    if (!c) return;
+    const pts = c.routes.flatMap((r) => r.raw.geometry.map((p) => [p.lat, p.lng] as [number, number]));
     if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [map, key]);
   return null;
 }
 
@@ -111,7 +141,6 @@ function FocusRange({ route, range }: { route: AnalyzedRoute | null; range: { be
   return null;
 }
 
-/** Draws where to walk: exact mapped sidewalks/paths, or an offset line on the known side of a street. */
 function SidewalkGuidance({ route }: { route: AnalyzedRoute }) {
   const items = useMemo(() => {
     const out: { key: string; positions: [number, number][]; kind: 'exact' | 'side' | 'both'; label: string }[] = [];
@@ -168,7 +197,7 @@ function toPositions(route: AnalyzedRoute, begin?: number, end?: number): [numbe
   return g.slice(b, e + 1).map((p) => [p.lat, p.lng]);
 }
 
-export function MapView(props: Props) {
+export function MapView(props: MapViewProps) {
   const { origin, destination, comparison, selected } = props;
   const alternates = useMemo(() => (comparison ? comparison.routes.filter((r) => r.raw.id !== selected?.raw.id) : []), [comparison, selected]);
   const [basemap, setBasemap] = useState<Basemap>(() => {

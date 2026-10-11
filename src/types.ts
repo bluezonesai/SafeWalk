@@ -3,14 +3,12 @@ export interface LatLng {
   lng: number;
 }
 
-/** 0 = fastest, 0.5 = balanced, 1 = safety-focused. */
 export type SafetyPreference = number;
 export type RoutePreset = 'fastest' | 'balanced' | 'safety';
 
 export interface RouteOptions {
   preference: SafetyPreference;
   avoidSteps: boolean;
-  /** User-placed SIMULATED closures (demo feature); the engine avoids edges near these points. */
   closures: LatLng[];
 }
 
@@ -20,7 +18,6 @@ export interface RouteRequest extends RouteOptions {
   signal?: AbortSignal;
 }
 
-/** One routing-engine maneuver (Valhalla "maneuver"), normalised. */
 export interface Maneuver {
   type: number;
   instruction: string;
@@ -31,7 +28,6 @@ export interface Maneuver {
   endShapeIndex: number;
 }
 
-/** A route as returned by the routing provider, before pedestrian analysis. */
 export interface RawRoute {
   id: string;
   provider: string;
@@ -42,15 +38,12 @@ export interface RawRoute {
   maneuvers: Maneuver[];
 }
 
-/** Valhalla reports sidewalk presence relative to the direction of travel. */
 export type SidewalkFlag = 'left' | 'right' | 'both' | 'none';
 
-/** One graph edge the route traverses, with map attributes from the routing engine. */
 export interface RouteEdge {
   wayId?: number;
   names: string[];
   lengthM: number;
-  /** Valhalla "use": road, sidewalk, footway, pedestrian_crossing, steps, path, alley, driveway, ... */
   use: string;
   sidewalk: SidewalkFlag;
   roadClass: string;
@@ -59,9 +52,7 @@ export interface RouteEdge {
   beginShapeIndex: number;
   endShapeIndex: number;
   endNodeType?: string;
-  /** Raw OSM tags for the way, if Overpass enrichment succeeded. */
   osmTags?: Record<string, string>;
-  /** OSM way node geometry (in OSM node order), if Overpass enrichment succeeded. */
   osmGeometry?: LatLng[];
 }
 
@@ -69,7 +60,6 @@ export type Knowledge = 'known' | 'unknown';
 
 export interface EdgeQuality {
   edge: RouteEdge;
-  /** 0..1 infrastructure quality used in the score formula. */
   quality: number;
   knowledge: Knowledge;
   category: SegmentCategory;
@@ -91,9 +81,7 @@ export type SegmentCategory =
   | 'other';
 
 export interface ScoreBreakdown {
-  /** 0..100 length-weighted infrastructure score, or null if no edge data. */
   infrastructureScore: number | null;
-  /** 0..100 share of route length with sidewalk-level detail. */
   dataConfidence: number;
   knownLengthM: number;
   totalLengthM: number;
@@ -107,7 +95,6 @@ export type SideOfStreet = 'left' | 'right';
 
 export interface SideDetermination {
   side: SideOfStreet;
-  /** Name of the street whose side we determined. */
   streetName: string | null;
   distanceM: number;
   method: 'osm-tag-and-way-direction' | 'parallel-road-geometry';
@@ -119,16 +106,13 @@ export interface PedestrianInstruction {
   id: string;
   kind: InstructionKind;
   text: string;
-  /** Secondary line: infrastructure note or limitation. */
   detail: string | null;
   lengthM: number;
   beginShapeIndex: number;
   endShapeIndex: number;
   category: SegmentCategory | null;
   side: SideDetermination | null;
-  /** Underlying engine maneuver type, if any. */
   maneuverType: number | null;
-  /** Explicit limitation flags for honest display. */
   limitation: string | null;
 }
 
@@ -142,24 +126,19 @@ export interface SegmentSpan {
 
 export interface AnalyzedRoute {
   raw: RawRoute;
-  /** Null when the engine could not supply edge attributes (trace failed). */
   edges: RouteEdge[] | null;
   qualities: EdgeQuality[];
   score: ScoreBreakdown;
   instructions: PedestrianInstruction[];
   spans: SegmentSpan[];
-  /** Whether OSM tags were merged in from Overpass. */
   osmEnriched: boolean;
-  /** Human-readable limitations surfaced to the user. */
   limitations: string[];
 }
 
 export interface RouteComparison {
   routes: AnalyzedRoute[];
   recommendedId: string;
-  /** Why the recommended route was chosen (plain language). */
   rationale: string[];
-  /** True when the provider returned only a single route. */
   singleRouteOnly: boolean;
 }
 

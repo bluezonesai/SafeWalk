@@ -12,7 +12,7 @@ UI (React) ──▶ useRoutePlanner ──▶ RoutingProvider.route()         (
               compareRoutes() = pick recommended route for slider value w
 ```
 
-- `RoutingProvider` (`src/routing/provider.ts`) is the only contract the UI and analysis depend
+- `RoutingProvider` (`src/routing.ts`) is the only contract the UI and analysis depend
   on. `ValhallaProvider` is the sole implementation today. A self-hosted Valhalla (Docker image
   `ghcr.io/gis-ops/docker-valhalla` with a California extract) is a drop-in via `VITE_VALHALLA_URL`.
 - `/route` is called with `costing: pedestrian`, `alternates: 2`, and `search_cutoff: 250 m` on
@@ -26,7 +26,7 @@ UI (React) ──▶ useRoutePlanner ──▶ RoutingProvider.route()         (
 - Two-phase rendering: routes + engine attributes render immediately; Overpass enrichment
   (if it arrives) re-runs the analysis and updates the panel.
 
-### Slider → Valhalla pedestrian costing (`src/routing/costing.ts`)
+### Slider → Valhalla pedestrian costing (`src/routing.ts`)
 
 Linear interpolation on w ∈ [0,1]:
 
@@ -46,13 +46,13 @@ Linear interpolation on w ∈ [0,1]:
 Verified live: LWHS → Glen Park BART, w=0 gives 2005 m / score 42; w=1 gives 2092 m / score 78
 (different geometry).
 
-### Route selection (`src/analysis/selectRoute.ts`)
+### Route selection (`src/analysis.ts`)
 
 `cost = (1 − w) · (duration / fastestDuration) + w · (1 − score / 100)`; lowest wins. A route
 without a score counts as 50 and the rationale says so. With one route the UI states that no
 comparison was possible.
 
-## 2. Infrastructure score and confidence (`src/analysis/scoring.ts`)
+## 2. Infrastructure score and confidence (`src/analysis.ts`)
 
 Each edge gets a *quality* q ∈ [0,1] and a *knowledge* flag from `SCORING_CONFIG.quality`:
 
@@ -96,7 +96,7 @@ Valhalla `use` values mapped: `sidewalk`, `footway`, `pedestrian`, `path`, `pede
 `steps`, `living_street`, `alley`, `driveway`, `parking_aisle`, `service_road`, `culdesac`,
 `cycleway`, `track`, `road`/`ramp`/`turn_channel`; anything else → "other" and unknown.
 
-## 4. Sidewalk-side instruction logic (`src/geo/sideOfStreet.ts`)
+## 4. Sidewalk-side instruction logic (`src/geo.ts`)
 
 Two independent methods; if neither applies the instruction says the side is unavailable.
 
@@ -135,7 +135,7 @@ in practice means "not tagged" rather than "no sidewalk". The app labels these *
 lowers confidence. Balboa Park's paths are mapped as footways with pedestrian crossings, which
 is why routes there show explicit crossing steps.
 
-### C. Drawing where to walk (`SidewalkGuidance` in `src/components/MapView.tsx`)
+### C. Drawing where to walk (`SidewalkGuidance` in `src/components/Map.tsx`)
 
 - Instructions whose dominant category is `sidewalk` or `footway` are drawn solid green on the
   route geometry itself: Valhalla routed on the mapped sidewalk/path, so this is the exact position.
@@ -151,7 +151,7 @@ is why routes there show explicit crossing steps.
 axis is ≥ 45° from the crossing direction, giving "Cross Ocean Avenue at the mapped pedestrian
 crossing". Without Overpass data the generic wording is kept.
 
-## 4b. Photo spots (`src/data/photoSpots.ts`)
+## 4b. Photo spots (`src/data.ts`)
 
 One Overpass query per selected route: the route is subsampled to ≤ 60 points and used as an
 `around:120` polyline for `tourism` (viewpoint, attraction, artwork, museum, gallery), named
@@ -168,7 +168,7 @@ nearest walkable edge(s) from the search. The UI labels them "simulated", the ra
 how many were excluded, and they are encoded in the share URL (`closures=lat,lng;…`). No real
 closure feed is integrated.
 
-## 5. Instruction generation (`src/analysis/instructions.ts`)
+## 5. Instruction generation (`src/analysis.ts`)
 
 1. For each engine maneuver, collect the edges inside its shape-index range.
 2. Split into consecutive chunks: walk / cross (`pedestrian_crossing`) / steps.

@@ -5,11 +5,11 @@
  * exact distances because the underlying OSM data changes.
  */
 import { describe, expect, it } from 'vitest';
-import { ValhallaProvider } from '../routing/valhalla';
-import { analyzeRoute } from '../analysis/analyze';
-import { compareRoutes } from '../analysis/selectRoute';
-import { fetchOverpassEnrichment } from '../data/overpass';
-import { bboxOf, padBbox } from '../geo/geometry';
+import { ValhallaProvider } from '../routing';
+import { analyzeRoute } from '../analysis';
+import { compareRoutes } from '../analysis';
+import { fetchOverpassEnrichment } from '../data';
+import { bboxOf, padBbox } from '../geo';
 import type { LatLng } from '../types';
 
 const live = process.env.LIVE === '1';

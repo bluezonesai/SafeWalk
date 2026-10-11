@@ -1,10 +1,122 @@
-import { CONFIG } from '../config';
-import { decodePolyline } from '../geo/polyline';
-import { haversineM, isValidLatLng } from '../geo/geometry';
-import type { LatLng, Maneuver, RawRoute, RouteEdge, RouteRequest, SidewalkFlag } from '../types';
-import { costingForPreference } from './costing';
-import { RoutingError, valhallaErrorMessage } from './errors';
-import type { RoutingProvider } from './provider';
+// Routing adapter (Valhalla) and slider -> pedestrian costing.
+import type { RawRoute, RouteEdge, RouteRequest, RouteOptions, RoutePreset, SafetyPreference, LatLng, Maneuver, SidewalkFlag } from './types';
+import { CONFIG } from './config';
+import { decodePolyline } from './geo';
+import { haversineM, isValidLatLng } from './geo';
+
+export class RoutingError extends Error {
+  readonly code: string;
+  readonly userMessage: string;
+  constructor(code: string, userMessage: string, detail?: string) {
+    super(detail ?? userMessage);
+    this.name = 'RoutingError';
+    this.code = code;
+    this.userMessage = userMessage;
+  }
+}
+
+export function valhallaErrorMessage(errorCode: number | undefined, raw: string | undefined): string {
+  switch (errorCode) {
+    case 171:
+    case 170:
+      return 'No walkable path could be found near one of your points. Try moving the marker closer to a street or path.';
+    case 442:
+      return 'No pedestrian route could be found between these points. One of them may be in an area without walkable connections.';
+    case 154:
+      return 'This route is longer than the public routing service allows for walking. Try a closer destination.';
+    case 120:
+    case 121:
+      return 'Routing request was rejected: a location is missing or invalid.';
+    default:
+      return raw ? `Routing service error: ${raw}` : 'Routing service returned an unexpected error.';
+  }
+}
+
+export interface RoutingProvider {
+  readonly name: string;
+  readonly attribution: string;
+  route(req: RouteRequest): Promise<RawRoute[]>;
+  edgeAttributes(route: RawRoute, signal?: AbortSignal): Promise<RouteEdge[] | null>;
+}
+
+export interface PedestrianCosting {
+  walking_speed: number;
+  walkway_factor: number;
+  sidewalk_factor: number;
+  alley_factor: number;
+  driveway_factor: number;
+  step_penalty: number;
+  use_lit: number;
+  use_living_streets: number;
+  use_tracks: number;
+  use_hills: number;
+  shortest?: boolean;
+}
+
+const FASTEST: PedestrianCosting = {
+  walking_speed: 5.1,
+  walkway_factor: 1.0,
+  sidewalk_factor: 1.0,
+  alley_factor: 1.0,
+  driveway_factor: 2.0,
+  step_penalty: 0,
+  use_lit: 0,
+  use_living_streets: 0.5,
+  use_tracks: 0.5,
+  use_hills: 0.5,
+};
+
+const SAFEST: PedestrianCosting = {
+  walking_speed: 5.1,
+  walkway_factor: 0.4,
+  sidewalk_factor: 0.4,
+  alley_factor: 5.0,
+  driveway_factor: 8.0,
+  step_penalty: 90,
+  use_lit: 1.0,
+  use_living_streets: 0.8,
+  use_tracks: 0.2,
+  use_hills: 0.3,
+};
+
+export function clampPreference(p: SafetyPreference): number {
+  if (!Number.isFinite(p)) return 0.5;
+  return Math.min(1, Math.max(0, p));
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export function costingForPreference(opts: RouteOptions): PedestrianCosting {
+  const t = clampPreference(opts.preference);
+  const c: PedestrianCosting = {
+    walking_speed: FASTEST.walking_speed,
+    walkway_factor: round(lerp(FASTEST.walkway_factor, SAFEST.walkway_factor, t)),
+    sidewalk_factor: round(lerp(FASTEST.sidewalk_factor, SAFEST.sidewalk_factor, t)),
+    alley_factor: round(lerp(FASTEST.alley_factor, SAFEST.alley_factor, t)),
+    driveway_factor: round(lerp(FASTEST.driveway_factor, SAFEST.driveway_factor, t)),
+    step_penalty: Math.round(lerp(FASTEST.step_penalty, SAFEST.step_penalty, t)),
+    use_lit: round(lerp(FASTEST.use_lit, SAFEST.use_lit, t)),
+    use_living_streets: round(lerp(FASTEST.use_living_streets, SAFEST.use_living_streets, t)),
+    use_tracks: round(lerp(FASTEST.use_tracks, SAFEST.use_tracks, t)),
+    use_hills: round(lerp(FASTEST.use_hills, SAFEST.use_hills, t)),
+  };
+  if (t === 0) c.shortest = true;
+  if (opts.avoidSteps) c.step_penalty = 1000;
+  return c;
+}
+
+function round(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export function presetForPreference(p: SafetyPreference): RoutePreset {
+  const t = clampPreference(p);
+  if (t < 0.25) return 'fastest';
+  if (t > 0.75) return 'safety';
+  return 'balanced';
+}
+
+export const PRESET_VALUES: Record<RoutePreset, number> = { fastest: 0, balanced: 0.5, safety: 1 };
 
 interface ValhallaManeuver {
   type: number;
@@ -199,13 +311,8 @@ export class ValhallaProvider implements RoutingProvider {
   }
 }
 
-/** Max distance (m) a start/end may be snapped to the walking network before we refuse. */
 export const MAX_SNAP_M = 250;
 
-/**
- * Public Valhalla instances may snap a far-away point (e.g. in the ocean) to the nearest
- * land many km away and still return a "route". Refuse rather than show a misleading result.
- */
 export function assertSnappedNear(route: RawRoute, origin: LatLng, destination: LatLng): void {
   const g = route.geometry;
   if (g.length < 2) throw new RoutingError('empty-geometry', 'Routing service returned an empty route.');
@@ -224,3 +331,15 @@ export function assertSnappedNear(route: RawRoute, origin: LatLng, destination: 
 function normaliseSidewalk(s: string | undefined): SidewalkFlag {
   return s === 'left' || s === 'right' || s === 'both' ? s : 'none';
 }
+
+let provider: RoutingProvider | null = null;
+
+export function getRoutingProvider(): RoutingProvider {
+  if (!provider) provider = new ValhallaProvider();
+  return provider;
+}
+
+export function setRoutingProvider(p: RoutingProvider) {
+  provider = p;
+}
+

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { determineSideFromGeometry, osmSidewalkSide, sideFromOsmTagAndDirection } from '../geo/sideOfStreet';
+import { determineSideFromGeometry, osmSidewalkSide, sideFromOsmTagAndDirection, offsetPolyline, haversineM } from '../geo';
 import { straightLine } from './fixtures';
+import { readUrlState, writeUrlState } from '../config';
 
 const LAT = 37.7222;
 const mPerDegLng = 111320 * Math.cos((LAT * Math.PI) / 180);
@@ -68,5 +69,51 @@ describe('sideFromOsmTagAndDirection', () => {
   it('refuses without a one-sided tag or geometry', () => {
     expect(sideFromOsmTagAndDirection(way, { sidewalk: 'both' }, way, 'X')).toBeNull();
     expect(sideFromOsmTagAndDirection(way, { sidewalk: 'left' }, undefined, 'X')).toBeNull();
+  });
+});
+
+describe('offsetPolyline', () => {
+  it('shifts a northbound line to the west for a positive (left) offset', () => {
+    const line = straightLine(4, 10);
+    const left = offsetPolyline(line, 4);
+    const right = offsetPolyline(line, -4);
+    expect(left[1].lng).toBeLessThan(line[1].lng);
+    expect(right[1].lng).toBeGreaterThan(line[1].lng);
+    expect(haversineM(left[1], line[1])).toBeCloseTo(4, 0);
+    expect(left).toHaveLength(line.length);
+  });
+  it('is direction-relative: reversing the line flips the side', () => {
+    const line = straightLine(4, 10);
+    const a = offsetPolyline(line, 4);
+    const b = offsetPolyline([...line].reverse(), 4).reverse();
+    expect(a[1].lng).toBeLessThan(line[1].lng);
+    expect(b[1].lng).toBeGreaterThan(line[1].lng);
+  });
+  it('returns the input for degenerate cases', () => {
+    expect(offsetPolyline([{ lat: 1, lng: 1 }], 3)).toHaveLength(1);
+    expect(offsetPolyline(straightLine(3), 0)).toHaveLength(3);
+  });
+});
+
+describe('urlState', () => {
+  it('parses valid params and ignores invalid ones', () => {
+    const s = readUrlState('?from=37.7222,-122.449&to=garbage&safety=80&steps=avoid&go=1');
+    expect(s.origin).toEqual({ lat: 37.7222, lng: -122.449 });
+    expect(s.destination).toBeNull();
+    expect(s.options).toEqual({ preference: 0.8, avoidSteps: true });
+    expect(s.auto).toBe(true);
+  });
+  it('parses and writes simulated closures', () => {
+    const s = readUrlState('?closures=37.7230,-122.4469;bad');
+    expect(s.options.closures).toEqual([{ lat: 37.723, lng: -122.4469 }]);
+    const url = writeUrlState(null, null, { preference: 0.5, avoidSteps: false, closures: [{ lat: 37.723, lng: -122.4469 }] });
+    expect(url).toContain('closures=37.72300%2C-122.44690');
+  });
+  it('round-trips', () => {
+    const url = writeUrlState({ lat: 37.7222, lng: -122.449 }, { lat: 37.73, lng: -122.44 }, { preference: 0.25, avoidSteps: false, closures: [] });
+    const s = readUrlState(url);
+    expect(s.origin?.lat).toBeCloseTo(37.7222, 4);
+    expect(s.options.preference).toBe(0.25);
+    expect(s.options.avoidSteps).toBeUndefined();
   });
 });

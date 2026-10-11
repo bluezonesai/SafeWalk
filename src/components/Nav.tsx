@@ -1,10 +1,10 @@
+// Turn-by-turn navigation view.
 import { useEffect, useMemo, useState } from 'react';
-import { formatDistance, formatDuration } from '../geo/geometry';
-import { nearestShapeIndex, type GeoState } from '../geo/navigation';
+import { formatDistance, formatDuration, nearestShapeIndex, type GeoState } from '../geo';
 import type { AnalyzedRoute, LatLng } from '../types';
-import type { PhotoSpot } from '../data/photoSpots';
+import type { PhotoSpot } from '../data';
 
-interface Props {
+interface NavigationViewProps {
   route: AnalyzedRoute;
   onExit: () => void;
   onActiveChange: (range: { begin: number; end: number } | null) => void;
@@ -15,7 +15,7 @@ interface Props {
   onFocusSpot: (s: PhotoSpot) => void;
 }
 
-export function NavigationView(props: Props) {
+export function NavigationView(props: NavigationViewProps) {
   const { route } = props;
   const steps = route.instructions;
   const [idx, setIdx] = useState(0);
@@ -43,7 +43,6 @@ export function NavigationView(props: Props) {
   useEffect(() => {
     props.onActiveChange(current ? { begin: current.beginShapeIndex, end: Math.max(current.beginShapeIndex, current.endShapeIndex) } : null);
     return () => props.onActiveChange(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, route]);
 
   // Auto-advance from GPS: pick the instruction containing the nearest shape point if within 30 m of the route.
@@ -54,7 +53,6 @@ export function NavigationView(props: Props) {
     const i = steps.findIndex((s) => index >= s.beginShapeIndex && index < Math.max(s.endShapeIndex, s.beginShapeIndex + 1));
     if (i >= 0 && i !== idx) setIdx(i);
     return null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.userPosition]);
 
   return (

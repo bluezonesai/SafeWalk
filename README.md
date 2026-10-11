@@ -48,15 +48,15 @@ Shareable URLs: `/?from=37.7222,-122.4490&to=37.7331,-122.4338&safety=80&steps=a
 
 | Layer | Where | Notes |
 |---|---|---|
-| Routing adapter | `src/routing/` | `RoutingProvider` interface; `ValhallaProvider` implementation. Swap for a local Valhalla by setting `VITE_VALHALLA_URL`. |
-| Slider → costing | `src/routing/costing.ts` | Linear interpolation between documented FASTEST and SAFEST option sets. |
+| Routing adapter | `src/routing.ts` | `RoutingProvider` interface; `ValhallaProvider` implementation. Swap for a local Valhalla by setting `VITE_VALHALLA_URL`. |
+| Slider → costing | `src/routing.ts` | Linear interpolation between documented FASTEST and SAFEST option sets. |
 | Edge attributes | Valhalla `/trace_attributes` | use (sidewalk/footway/crossing/steps/road…), sidewalk flag, road class, OSM way id. |
-| OSM enrichment | `src/data/overpass.ts` | Best-effort Overpass query for way tags (crossing markings, `sidewalk=*`) and road geometry. App works without it. |
-| Scoring | `src/analysis/scoring.ts` | `SCORING_CONFIG` – every number is a policy choice, documented. |
-| Instructions | `src/analysis/instructions.ts` | Chunks edges into walk/cross/steps, merges tiny maneuvers. |
-| Side of street | `src/geo/sideOfStreet.ts` | Two methods, both geometry-verified; see `docs/ARCHITECTURE.md`. |
-| Route choice | `src/analysis/selectRoute.ts` | cost = (1−w)·timeRatio + w·(1−score/100). |
-| UI | `src/components/`, `src/App.tsx` | React + Leaflet, desktop sidebar / mobile bottom panel. |
+| OSM enrichment | `src/data.ts` | Best-effort Overpass query for way tags (crossing markings, `sidewalk=*`) and road geometry. App works without it. |
+| Scoring | `src/analysis.ts` | `SCORING_CONFIG` – every number is a policy choice, documented. |
+| Instructions | `src/analysis.ts` | Chunks edges into walk/cross/steps, merges tiny maneuvers. |
+| Side of street | `src/geo.ts` | Two methods, both geometry-verified; see `docs/ARCHITECTURE.md`. |
+| Route choice | `src/analysis.ts` | cost = (1−w)·timeRatio + w·(1−score/100). |
+| UI | `src/components/` (Map, Panel, Nav), `src/App.tsx` | React + Leaflet, desktop sidebar / mobile bottom panel. |
 
 Full details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

@@ -1,11 +1,13 @@
+// React hooks: route planning and photo spots.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CONFIG } from '../config';
-import { analyzeRoute } from '../analysis/analyze';
-import { compareRoutes } from '../analysis/selectRoute';
-import { fetchOverpassEnrichment, type OverpassEnrichment } from '../data/overpass';
-import { bboxAreaKm2, bboxOf, haversineM, padBbox } from '../geo/geometry';
-import { getRoutingProvider, RoutingError } from '../routing';
-import type { AnalyzedRoute, LatLng, RawRoute, RouteComparison, RouteEdge, RouteOptions } from '../types';
+import { CONFIG } from './config';
+import { analyzeRoute } from './analysis';
+import { compareRoutes } from './analysis';
+import { fetchOverpassEnrichment, type OverpassEnrichment } from './data';
+import { bboxAreaKm2, bboxOf, haversineM, padBbox } from './geo';
+import { getRoutingProvider, RoutingError } from './routing';
+import type { AnalyzedRoute, LatLng, RawRoute, RouteComparison, RouteEdge, RouteOptions } from './types';
+import { fetchPhotoSpots, type PhotoSpot } from './data';
 
 function closuresKey(c: LatLng[]): string {
   return c.map((p) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join(';');
@@ -21,7 +23,6 @@ export interface PlannerState {
   error: string | null;
   comparison: RouteComparison | null;
   selectedId: string | null;
-  /** True when routes were computed with different options than currently set. */
   stale: boolean;
 }
 
@@ -105,7 +106,6 @@ export function useRoutePlanner(origin: LatLng | null, destination: LatLng | nul
     setState((s) => ({ ...s, comparison, selectedId: comparison.recommendedId, stale: true }));
     const t = setTimeout(() => void calculate(), 900);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options.preference, options.avoidSteps, closuresKey(options.closures)]);
 
   const selectRoute = useCallback((id: string) => setState((s) => ({ ...s, selectedId: id })), []);
@@ -117,4 +117,27 @@ export function useRoutePlanner(origin: LatLng | null, destination: LatLng | nul
 
   const selected = state.comparison?.routes.find((r) => r.raw.id === state.selectedId) ?? null;
   return { ...state, selected, calculate, selectRoute, clear };
+}
+
+export type PhotoSpotsState = { status: 'idle' | 'loading' | 'done' | 'unavailable'; spots: PhotoSpot[]; retry: () => void };
+
+export function usePhotoSpots(route: AnalyzedRoute | null): PhotoSpotsState {
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((a) => a + 1), []);
+  const [state, setState] = useState<PhotoSpotsState>({ status: 'idle', spots: [], retry });
+  const key = route ? `${route.raw.id}|${route.raw.encodedShape}` : null;
+  useEffect(() => {
+    if (!route || !key) {
+      setState({ status: 'idle', spots: [], retry });
+      return;
+    }
+    const controller = new AbortController();
+    setState({ status: 'loading', spots: [], retry });
+    void fetchPhotoSpots(key, route.raw.geometry, controller.signal).then((spots) => {
+      if (controller.signal.aborted) return;
+      setState(spots ? { status: 'done', spots, retry } : { status: 'unavailable', spots: [], retry });
+    });
+    return () => controller.abort();
+  }, [key, attempt]);
+  return state;
 }

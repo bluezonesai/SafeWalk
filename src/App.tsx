@@ -1,17 +1,17 @@
+// SafeWalk app shell.
+import type { LatLng, RouteOptions, PedestrianInstruction } from './types';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CONFIG, LWHS } from './config';
-import { MapView } from './components/MapView';
-import { LocationInput } from './components/LocationInput';
-import { SafetySlider } from './components/SafetySlider';
-import { RouteResults } from './components/RouteResults';
-import { NavigationView } from './components/NavigationView';
-import type { GeoState } from './geo/navigation';
-import { useRoutePlanner } from './hooks/useRoutePlanner';
-import { usePhotoSpots } from './hooks/usePhotoSpots';
-import { PhotoSpots } from './components/PhotoSpots';
-import type { PhotoSpot } from './data/photoSpots';
-import type { LatLng, PedestrianInstruction, RouteOptions } from './types';
-import { readUrlState, writeUrlState } from './urlState';
+import { CONFIG, LWHS, readUrlState, writeUrlState } from './config';
+import { MapView } from './components/Map';
+import { LocationInput } from './components/Panel';
+import { SafetySlider } from './components/Panel';
+import { RouteResults } from './components/Panel';
+import { NavigationView } from './components/Nav';
+import type { GeoState } from './geo';
+import { useRoutePlanner, usePhotoSpots } from './hooks';
+import { PhotoSpots } from './components/Panel';
+import type { PhotoSpot } from './data';
+
 
 const initialUrl = typeof window !== 'undefined' ? readUrlState(window.location.search) : { origin: null, destination: null, options: {}, auto: false };
 
@@ -48,8 +48,7 @@ export default function App() {
       autoRan.current = true;
       void planner.calculate();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [origin, destination, planner]);
 
   const onPick = useCallback(
     (p: LatLng) => {

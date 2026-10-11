@@ -3,6 +3,7 @@
 _Last updated: 2026-10-10 (session 1, afternoon)._
 
 ## Exact state
+- Source layout (after consolidation): `src/{types,config,geo,routing,analysis,data,hooks}.ts`, `src/App.tsx`, `src/components/{Map,Panel,Nav}.tsx`; tests in `src/__tests__/{geo,routing,analysis}.test.ts` + fixtures; live suite in `src/validation/`.
 - Repo: `~/Developer/SafeWalk`, branch `main`, latest working commit `8e7b11d` (+ this HANDOFF touch-up).
 - **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
 - Dev server: `npm run dev` → http://localhost:5173
@@ -51,7 +52,6 @@ generator `presentation/scripts/build-deck.js` (see presentation/README.md). Ren
 AppleScript (`scripts/export-keynote.sh`); LibreOffice is not installed on this machine.
 
 ## Next concrete actions
-0. When Overpass answers (check `curl --data-urlencode 'data=[out:json];way(id:8918598);out tags;' https://overpass.kumi.systems/api/interpreter`), capture docs/screenshots/07 and 08 (see BRAND.md) and commit.
 1. Create the GitHub repo and push (user action or with explicit go-ahead):
    `gh repo create SafeWalk --private --source=. --push`
 2. ROADMAP priority 1 (cache / pre-fetched OSM tags for the LWHS area).

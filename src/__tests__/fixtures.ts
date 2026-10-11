@@ -1,5 +1,5 @@
 import type { EdgeQuality, LatLng, Maneuver, RawRoute, RouteEdge } from '../types';
-import { encodePolyline } from '../geo/polyline';
+import { encodePolyline } from '../geo';
 
 export function edge(partial: Partial<RouteEdge> & { lengthM: number; use: string }): RouteEdge {
   return {
