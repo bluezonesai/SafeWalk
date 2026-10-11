@@ -19,14 +19,15 @@ const OUT = path.join(ROOT, 'RouteRescue-pitch.pptx');
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/lwhs-routes.json'), 'utf8'));
 const constellationStats = JSON.parse(fs.readFileSync(path.join(GEN, 'constellation-stats.json'), 'utf8'));
 
+/** Same palette as the web app (src/index.css): light page, white cards, ink text, primary blue. */
 const THEME = {
-  name: 'RouteRescue Night',
+  name: 'RouteRescue',
   headFontFace: 'Calibri',
   bodyFontFace: 'Calibri',
   colors: {
-    dk1: '0F172A', lt1: 'FFFFFF', dk2: '0B1220', lt2: 'CADCFC',
-    accent1: '2DD4BF', accent2: '86EFAC', accent3: 'F97316', accent4: '15213B', accent5: '7C8AA5', accent6: '1D4ED8',
-    hlink: '2DD4BF', folHlink: '86EFAC',
+    dk1: '0F172A', lt1: 'FFFFFF', dk2: '334155', lt2: 'F4F6FA',
+    accent1: '1D4ED8', accent2: '15803D', accent3: 'F97316', accent4: 'DBEAFE', accent5: '64748B', accent6: 'E2E8F0',
+    hlink: '1D4ED8', folHlink: '15803D',
   },
 };
 
@@ -52,7 +53,18 @@ async function main() {
   pres.title = 'RouteRescue: pedestrian-first navigation for San Francisco';
   pres.author = 'RouteRescue team';
   const C = pres.SchemeColor;
-  const NAVY = C.text2, WHITE = C.background1, ICE = C.background2, TEAL = C.accent1, MINT = C.accent2, ORANGE = C.accent3, CARD = C.accent4, MUTED = C.accent5, BLUE = C.accent6;
+  // Semantic names kept from the original dark build; values now follow the app's light palette.
+  const NAVY = C.background2; // page background F4F6FA
+  const WHITE = C.text1; // heading/ink text 0F172A
+  const ICE = C.text2; // body text 334155
+  const TEAL = C.accent1; // primary blue 1D4ED8
+  const MINT = C.accent2; // green 15803D
+  const ORANGE = C.accent3; // F97316
+  const CARD = C.background1; // white cards
+  const MUTED = C.accent5; // 64748B
+  const SOFT = C.accent4; // DBEAFE soft blue (icon circles)
+  const BORDER = C.accent6; // E2E8F0
+  const ONCOLOR = C.background1; // white text on blue/orange fills
 
   const footer = { text: { text: 'RouteRescue  ·  Crafting Constellations', options: { x: 0.6, y: 7.02, w: 6, h: 0.3, fontSize: 10, color: MUTED, margin: 0, isTextBox: true } } };
   pres.defineSlideMaster({
@@ -64,13 +76,13 @@ async function main() {
   pres.defineSlideMaster({ title: 'DARK_FULL', background: { color: NAVY }, objects: [footer], slideNumber: { x: 12.3, y: 7.02, w: 0.5, h: 0.3, fontSize: 10, color: MUTED } });
 
   const ic = {};
-  for (const [k, hex] of [['FiMap', '0B1220'], ['FiAlertTriangle', '0B1220'], ['FiLayers', '0B1220'], ['FiHelpCircle', '0B1220'], ['FiSliders', '0B1220'], ['FiCpu', '0B1220'], ['FiNavigation', '0B1220'], ['FiEye', '0B1220'], ['FiCheckCircle', '0B1220'], ['FiPlay', '0B1220'], ['FiDatabase', '0B1220'], ['FiGitMerge', '0B1220'], ['FiShield', '0B1220'], ['FiUsers', '0B1220'], ['FiStar', '0B1220']]) ic[k] = await iconPng(k, hex);
+  for (const k of ['FiMap', 'FiAlertTriangle', 'FiLayers', 'FiHelpCircle', 'FiSliders', 'FiCpu', 'FiNavigation', 'FiEye', 'FiCheckCircle', 'FiPlay', 'FiDatabase', 'FiGitMerge', 'FiShield', 'FiUsers', 'FiStar']) ic[k] = await iconPng(k, THEME.colors.accent1);
 
-  const iconCircle = (slide, name, x, y, d = 0.6, fill = TEAL) => {
+  const iconCircle = (slide, name, x, y, d = 0.6, fill = SOFT) => {
     slide.addShape(pres.ShapeType.ellipse, { x, y, w: d, h: d, fill: { color: fill }, line: { color: fill, width: 0 } });
     slide.addImage({ data: ic[name], x: x + d * 0.22, y: y + d * 0.22, w: d * 0.56, h: d * 0.56 });
   };
-  const card = (slide, x, y, w, h) => slide.addShape(pres.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: CARD }, line: { color: CARD, width: 0 }, shadow: { type: 'outer', color: '000000', blur: 8, offset: 3, angle: 90, opacity: 0.35 } });
+  const card = (slide, x, y, w, h) => slide.addShape(pres.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: CARD }, line: { color: BORDER, width: 0.75 }, shadow: { type: 'outer', color: '0F172A', blur: 10, offset: 2, angle: 90, opacity: 0.08 } });
   const T = (slide, text, o) => slide.addText(text, { isTextBox: true, margin: 0, fontSize: 14, color: ICE, ...o });
 
   pres.addSection({ title: 'Pitch' });
@@ -79,7 +91,6 @@ async function main() {
   {
     const s = pres.addSlide({ masterName: 'DARK_FULL', sectionTitle: 'Pitch' });
     s.addImage({ path: await crop('04-map-only-satellite.png', { x: 300, y: 62, w: 768, h: 808 }, 's1-hero.png'), x: 6.2, y: 0, w: 7.13, h: 7.5 });
-    s.addShape(pres.ShapeType.rect, { x: 6.2, y: 0, w: 1.2, h: 7.5, fill: { color: NAVY, transparency: 35 }, line: { width: 0 } });
     T(s, 'RouteRescue', { x: 0.7, y: 1.5, w: 5.4, h: 0.6, fontSize: 20, color: TEAL, bold: true, charSpacing: 4 });
     T(s, 'A safer way to navigate every street.', { x: 0.7, y: 2.2, w: 5.5, h: 2.0, fontSize: 44, bold: true, color: WHITE, valign: 'top' });
     T(s, 'Pedestrian-first navigation for San Francisco that tells you where to walk and where to cross, built on real OpenStreetMap data and real walking routes.', { x: 0.7, y: 4.4, w: 5.3, h: 1.4, fontSize: 16, color: ICE });
@@ -122,7 +133,7 @@ async function main() {
     steps.forEach(([n, h, b], i) => {
       const y = 1.45 + i * 1.28;
       s.addShape(pres.ShapeType.ellipse, { x: 8.9, y: y + 0.05, w: 0.5, h: 0.5, fill: { color: TEAL }, line: { width: 0 } });
-      T(s, n, { x: 8.9, y: y + 0.05, w: 0.5, h: 0.5, fontSize: 16, bold: true, color: NAVY, align: 'center', valign: 'middle' });
+      T(s, n, { x: 8.9, y: y + 0.05, w: 0.5, h: 0.5, fontSize: 16, bold: true, color: ONCOLOR, align: 'center', valign: 'middle' });
       T(s, h, { x: 9.55, y, w: 3.3, h: 0.45, fontSize: 16, bold: true, color: WHITE });
       T(s, b, { x: 9.55, y: y + 0.45, w: 3.3, h: 0.7, fontSize: 12, color: ICE });
     });
@@ -159,10 +170,10 @@ async function main() {
     const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Pitch' });
     s.addText('One slider, two real effects', { placeholder: 'title' });
     // slider
-    s.addShape(pres.ShapeType.roundRect, { x: 1.0, y: 1.95, w: 11.3, h: 0.16, rectRadius: 0.08, fill: { color: MUTED }, line: { width: 0 } });
+    s.addShape(pres.ShapeType.roundRect, { x: 1.0, y: 1.95, w: 11.3, h: 0.16, rectRadius: 0.08, fill: { color: BORDER }, line: { width: 0 } });
     s.addShape(pres.ShapeType.roundRect, { x: 1.0, y: 1.95, w: 5.65, h: 0.16, rectRadius: 0.08, fill: { color: TEAL }, line: { width: 0 } });
     [['Fastest', 1.0], ['Balanced', 6.65], ['Safety-focused', 12.3]].forEach(([l, x]) => {
-      s.addShape(pres.ShapeType.ellipse, { x: x - 0.17, y: 1.86, w: 0.34, h: 0.34, fill: { color: WHITE }, line: { color: TEAL, width: 2 } });
+      s.addShape(pres.ShapeType.ellipse, { x: x - 0.17, y: 1.86, w: 0.34, h: 0.34, fill: { color: CARD }, line: { color: TEAL, width: 2 } });
       T(s, l, { x: x - 1.2, y: 2.3, w: 2.4, h: 0.4, fontSize: 14, bold: true, color: WHITE, align: 'center' });
     });
     // effects
@@ -193,7 +204,7 @@ async function main() {
     const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Pitch' });
     s.addText('The engineering: free, key-less, and replaceable', { placeholder: 'title' });
     const box = (x, y, w, h, title, sub, planned = false) => {
-      s.addShape(pres.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.1, fill: { color: planned ? NAVY : CARD }, line: { color: planned ? MUTED : TEAL, width: planned ? 1.25 : 1.5, dashType: planned ? 'dash' : 'solid' } });
+      s.addShape(pres.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.1, fill: { color: planned ? NAVY : CARD }, line: { color: planned ? MUTED : TEAL, width: planned ? 1.25 : 1.5, dashType: planned ? 'dash' : 'solid' }, shadow: planned ? undefined : { type: 'outer', color: '0F172A', blur: 8, offset: 2, angle: 90, opacity: 0.08 } });
       T(s, title, { x: x + 0.15, y: y + 0.1, w: w - 0.3, h: 0.4, fontSize: 14, bold: true, color: planned ? MUTED : WHITE });
       T(s, sub, { x: x + 0.15, y: y + 0.48, w: w - 0.3, h: h - 0.55, fontSize: 11, color: planned ? MUTED : ICE });
     };
@@ -225,7 +236,7 @@ async function main() {
   // ---------- Slide 7: Crafting Constellations ----------
   {
     const s = pres.addSlide({ masterName: 'DARK_FULL', sectionTitle: 'Pitch' });
-    s.addImage({ path: path.join(GEN, 'constellation.png'), x: 0, y: 0, w: 13.33, h: 7.5 });
+    s.addImage({ path: path.join(GEN, 'constellation-light.png'), x: 0, y: 0, w: 13.33, h: 7.5 });
     T(s, 'CRAFTING CONSTELLATIONS', { x: 0.7, y: 0.5, w: 6, h: 0.4, fontSize: 14, bold: true, color: TEAL, charSpacing: 4 });
     T(s, 'A crossing is the link that turns two sidewalks into a route', { x: 0.7, y: 0.95, w: 6.4, h: 1.5, fontSize: 30, bold: true, color: WHITE });
     const stats = [[String(constellationStats.routes), 'real routes from the school'], [String(constellationStats.intersections), 'intersections, drawn as stars'], [String(constellationStats.crossingSegments), 'mapped crossing segments, glowing']];
@@ -233,7 +244,7 @@ async function main() {
       T(s, n, { x: 0.7, y: 2.75 + i * 0.95, w: 1.3, h: 0.7, fontSize: 34, bold: true, color: i === 2 ? MINT : WHITE, align: 'right' });
       T(s, l, { x: 2.15, y: 2.95 + i * 0.95, w: 4.2, h: 0.5, fontSize: 14, color: ICE });
     });
-    T(s, 'Drawn from live routing data on 2026-10-10, not an illustration. Orange: Lick-Wilmerding. Teal: destinations.', { x: 0.7, y: 6.0, w: 6.2, h: 0.6, fontSize: 11, color: MUTED, italic: true });
+    T(s, 'Drawn from live routing data on 2026-10-10, not an illustration. Orange: Lick-Wilmerding. Blue: destinations. Green: mapped crossings.', { x: 0.7, y: 6.0, w: 6.2, h: 0.6, fontSize: 11, color: MUTED, italic: true });
     s.addNotes('This is the theme slide, and it is real data. Every line is a pedestrian route the engine returned from Lick-Wilmerding to a nearby destination. Every star is an intersection where the route turns. The glowing mint segments are mapped pedestrian crossings. The point: a pedestrian network is a constellation. Sidewalks are the stars; crossings are the lines that connect them. Remove a crossing and two sidewalks that look adjacent are no longer joined. That is exactly what our routing and scoring respect.');
   }
 
@@ -254,7 +265,7 @@ async function main() {
     T(s, 'RouteRescue', { x: x0 + cw[0] + cw[1], y: y0, w: cw[2], h: 0.5, fontSize: 13, bold: true, color: TEAL });
     rows.forEach(([a, b, c], i) => {
       const y = y0 + 0.6 + i * rh;
-      if (i % 2 === 0) s.addShape(pres.ShapeType.roundRect, { x: x0, y: y - 0.08, w: 12.1, h: rh - 0.05, rectRadius: 0.08, fill: { color: CARD }, line: { width: 0 } });
+      if (i % 2 === 0) s.addShape(pres.ShapeType.roundRect, { x: x0, y: y - 0.08, w: 12.1, h: rh - 0.05, rectRadius: 0.08, fill: { color: CARD }, line: { color: BORDER, width: 0.75 } });
       T(s, a, { x: x0 + 0.15, y, w: cw[0] - 0.2, h: rh - 0.2, fontSize: 14, bold: true, color: WHITE, valign: 'middle' });
       T(s, b, { x: x0 + cw[0], y, w: cw[1] - 0.2, h: rh - 0.2, fontSize: 12, color: ICE, valign: 'middle' });
       T(s, c, { x: x0 + cw[0] + cw[1], y, w: cw[2] - 0.3, h: rh - 0.2, fontSize: 12, color: WHITE, valign: 'middle' });
@@ -271,11 +282,11 @@ async function main() {
     steps.forEach((t, i) => {
       const y = 1.45 + i * 0.72;
       s.addShape(pres.ShapeType.ellipse, { x: 0.6, y: y + 0.07, w: 0.42, h: 0.42, fill: { color: i === 4 ? ORANGE : TEAL }, line: { width: 0 } });
-      T(s, String(i + 1), { x: 0.6, y: y + 0.07, w: 0.42, h: 0.42, fontSize: 13, bold: true, color: NAVY, align: 'center', valign: 'middle' });
+      T(s, String(i + 1), { x: 0.6, y: y + 0.07, w: 0.42, h: 0.42, fontSize: 13, bold: true, color: ONCOLOR, align: 'center', valign: 'middle' });
       T(s, t, { x: 1.15, y, w: 5.3, h: 0.56, fontSize: 13, color: WHITE, valign: 'middle' });
     });
     card(s, 0.6, 5.85, 5.85, 0.95);
-    iconCircle(s, 'FiCheckCircle', 0.8, 6.02, 0.6, MINT);
+    iconCircle(s, 'FiCheckCircle', 0.8, 6.02, 0.6, SOFT);
     T(s, 'Validated, not assumed', { x: 1.55, y: 5.92, w: 4.8, h: 0.35, fontSize: 13, bold: true, color: WHITE });
     T(s, '68 unit tests pass. 7 live routes checked against the public routing service on 2026-10-10, including an ocean point that is correctly refused.', { x: 1.55, y: 6.25, w: 4.8, h: 0.55, fontSize: 10.5, color: ICE });
     // before / after (whole map area, side by side)
@@ -285,7 +296,7 @@ async function main() {
     const iw = 2.95, ih = 2.43;
     s.addImage({ path: before, x: 6.7, y: 1.9, w: iw, h: ih });
     s.addImage({ path: after, x: 9.85, y: 1.9, w: iw, h: ih });
-    const tag = (x, text, color) => { s.addShape(pres.ShapeType.roundRect, { x, y: 1.45, w: iw, h: 0.36, rectRadius: 0.18, fill: { color }, line: { width: 0 } }); T(s, text, { x, y: 1.45, w: iw, h: 0.36, fontSize: 11, bold: true, color: NAVY, align: 'center', valign: 'middle' }); };
+    const tag = (x, text, color) => { s.addShape(pres.ShapeType.roundRect, { x, y: 1.45, w: iw, h: 0.36, rectRadius: 0.18, fill: { color }, line: { width: 0 } }); T(s, text, { x, y: 1.45, w: iw, h: 0.36, fontSize: 11, bold: true, color: ONCOLOR, align: 'center', valign: 'middle' }); };
     tag(6.7, 'Before', TEAL);
     tag(9.85, 'After simulated closure', ORANGE);
     card(s, 6.7, 4.55, 6.1, 1.95);
@@ -302,7 +313,7 @@ async function main() {
   // ---------- Slide 10: Vision ----------
   {
     const s = pres.addSlide({ masterName: 'DARK_FULL', sectionTitle: 'Pitch' });
-    s.addImage({ path: path.join(GEN, 'constellation.png'), x: 0, y: 0, w: 13.33, h: 7.5, transparency: 65 });
+    s.addImage({ path: path.join(GEN, 'constellation-light.png'), x: 0, y: 0, w: 13.33, h: 7.5, transparency: 55 });
     T(s, 'Every street connected. Every pedestrian considered.', { x: 0.7, y: 0.9, w: 11.9, h: 1.6, fontSize: 40, bold: true, color: WHITE });
     const pillars = [
       ['FiNavigation', 'Practical today', 'City-wide walking routes right now, at zero cost. Next: a self-hosted engine with no rate limits.'],

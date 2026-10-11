@@ -5,7 +5,7 @@
 
 | File | What |
 |---|---|
-| `RouteRescue-pitch.pptx` | The deck (16:9, 13.33 × 7.5 in, dark theme, Calibri) |
+| `RouteRescue-pitch.pptx` | The deck (16:9, 13.33 × 7.5 in, app colour scheme, Calibri) |
 | `preview/RouteRescue-pitch.pdf` | PDF export |
 | `preview/slide-01.png … slide-10.png` | One image per slide |
 | `scripts/build-deck.js` | PptxGenJS generator: every slide, every note |
@@ -21,7 +21,7 @@ Screenshots come from `../docs/screenshots/` (real app captures, headless Chrome
 ```bash
 cd presentation
 npm install                      # pptxgenjs, sharp, react-icons
-node scripts/constellation.js    # optional: rebuild the slide-7 visual from assets/data
+node scripts/constellation.js --light   # optional: rebuild the slide-7 visual from assets/data
 node scripts/build-deck.js       # writes RouteRescue-pitch.pptx
 ./scripts/export-keynote.sh      # optional, macOS: refresh preview/ (PDF + PNGs)
 ```
@@ -42,7 +42,9 @@ To refresh the route data behind the constellation, re-run the fetch described i
 
 ## Design
 
-Navy `0B1220` background, white text, ice-blue `CADCFC` body copy, teal `2DD4BF` accent, mint
-`86EFAC` for crossings/safety, orange `F97316` for the current step and the school. Theme colours
-are applied to the .pptx theme (`scripts/vendor/apply_theme.js`), so they can be restyled in
-PowerPoint's Design › Variants.
+Same palette as the web app (`src/index.css`): page `F4F6FA`, white cards with `E2E8F0`
+borders, ink text `0F172A`, body `334155`, muted `64748B`, primary blue `1D4ED8`, soft blue
+`DBEAFE` icon circles, green `15803D` for infrastructure/safety, orange `F97316` for the current
+step and the school. Theme colours are applied to the .pptx theme (`scripts/vendor/apply_theme.js`),
+so they can be restyled in PowerPoint's Design › Variants. `node scripts/constellation.js --light`
+renders the light constellation used on slides 7 and 10 (the dark variant is kept for reuse).
