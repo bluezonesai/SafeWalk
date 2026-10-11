@@ -15,7 +15,7 @@ import { readUrlState, writeUrlState } from './urlState';
 
 const initialUrl = typeof window !== 'undefined' ? readUrlState(window.location.search) : { origin: null, destination: null, options: {}, auto: false };
 
-type PickMode = 'origin' | 'destination' | null;
+type PickMode = 'origin' | 'destination' | 'closure' | null;
 
 export default function App() {
   const [origin, setOrigin] = useState<LatLng | null>(initialUrl.origin);
@@ -23,7 +23,7 @@ export default function App() {
   const [destination, setDestination] = useState<LatLng | null>(initialUrl.destination);
   const [destinationLabel, setDestinationLabel] = useState<string | null>(null);
   const [pickMode, setPickMode] = useState<PickMode>(null);
-  const [options, setOptions] = useState<RouteOptions>({ preference: 0.5, avoidSteps: false, ...initialUrl.options });
+  const [options, setOptions] = useState<RouteOptions>({ preference: 0.5, avoidSteps: false, closures: [], ...initialUrl.options });
   const [showQuality, setShowQuality] = useState(false);
   const [showSidewalks, setShowSidewalks] = useState(true);
   const [highlight, setHighlight] = useState<{ begin: number; end: number } | null>(null);
@@ -59,6 +59,9 @@ export default function App() {
       } else if (pickMode === 'destination') {
         setDestination(p);
         setDestinationLabel(null);
+      } else if (pickMode === 'closure') {
+        setOptions((o) => ({ ...o, closures: o.closures.length >= 5 ? o.closures : [...o.closures, p] }));
+        return; // stay in closure mode so several can be placed
       }
       setPickMode(null);
     },
@@ -179,6 +182,27 @@ export default function App() {
               <label className="rr-check">
                 <input type="checkbox" checked={options.avoidSteps} onChange={(e) => setOptions((o) => ({ ...o, avoidSteps: e.target.checked }))} /> Avoid stairs
               </label>
+              <div className="rr-closures">
+                <div className="rr-closures-head">
+                  <span className="rr-label">Simulated closures (demo)</span>
+                  <button type="button" className={`rr-btn rr-btn-ghost rr-btn-sm ${pickMode === 'closure' ? 'is-active' : ''}`} onClick={() => setPickMode((m) => (m === 'closure' ? null : 'closure'))}>
+                    {pickMode === 'closure' ? 'Done placing' : 'Place on map'}
+                  </button>
+                </div>
+                {options.closures.length === 0 ? (
+                  <p className="rr-hint">Click the map to mark a sidewalk or path as closed. These are not real closures; they only demonstrate re-routing.</p>
+                ) : (
+                  <ul className="rr-closure-list">
+                    {options.closures.map((c, i) => (
+                      <li key={i}>
+                        <span>✕ Closure {i + 1} · {c.lat.toFixed(4)}, {c.lng.toFixed(4)}</span>
+                        <button type="button" className="rr-link" onClick={() => setOptions((o) => ({ ...o, closures: o.closures.filter((_, j) => j !== i) }))}>remove</button>
+                      </li>
+                    ))}
+                    <li><button type="button" className="rr-link" onClick={() => setOptions((o) => ({ ...o, closures: [] }))}>Clear all simulated closures</button></li>
+                  </ul>
+                )}
+              </div>
               <button type="button" className="rr-btn rr-btn-primary rr-btn-block" disabled={!canRoute} onClick={() => void planner.calculate()}>
                 {planner.status === 'routing' ? 'Calculating…' : planner.comparison ? 'Recalculate route' : 'Calculate walking route'}
               </button>
@@ -214,7 +238,12 @@ export default function App() {
           )}
         </aside>
         <section className="rr-map-wrap">
-          {pickMode && <div className="rr-pick-banner">Click the map to set the {pickMode === 'origin' ? 'start' : 'destination'} · <button type="button" onClick={() => setPickMode(null)}>cancel</button></div>}
+          {pickMode && (
+            <div className="rr-pick-banner">
+              {pickMode === 'closure' ? 'Click the map to place a simulated closure (max 5)' : `Click the map to set the ${pickMode === 'origin' ? 'start' : 'destination'}`} ·{' '}
+              <button type="button" onClick={() => setPickMode(null)}>{pickMode === 'closure' ? 'done' : 'cancel'}</button>
+            </div>
+          )}
           <MapView
             origin={origin}
             destination={destination}
@@ -234,6 +263,7 @@ export default function App() {
             followUser={navigating && geo.status === 'on'}
             photoSpots={photo.spots}
             flyTo={flyTo}
+            closures={options.closures}
           />
           {!panelOpen && (
             <button type="button" className="rr-btn rr-btn-primary rr-fab" onClick={() => setPanelOpen(true)}>Plan route</button>

@@ -8,7 +8,7 @@ function makeRoute(id: string, durationS: number, uses: string[]): AnalyzedRoute
   const geom = straightLine(uses.length + 1);
   const edges = uses.map((use, i) => edge({ use, lengthM: 100, beginShapeIndex: i, endShapeIndex: i + 1, sidewalk: 'none' }));
   const raw = rawRoute(geom, [maneuver(1, 'Walk north.', 0, uses.length, uses.length * 100), maneuver(4, 'Arrive.', uses.length, uses.length, 0)], id, durationS);
-  return analyzeRoute(raw, edges, { preference: 0.5, avoidSteps: false }, null);
+  return analyzeRoute(raw, edges, { preference: 0.5, avoidSteps: false, closures: [] }, null);
 }
 
 describe('compareRoutes', () => {
@@ -39,7 +39,7 @@ describe('compareRoutes', () => {
     expect(selectionCost(safe, 600, 1)).toBeLessThan(selectionCost(fast, 600, 1));
   });
   it('treats a route without edge data as neutral and says so', () => {
-    const noData = analyzeRoute(fast.raw, null, { preference: 0.5, avoidSteps: false }, null);
+    const noData = analyzeRoute(fast.raw, null, { preference: 0.5, avoidSteps: false, closures: [] }, null);
     const c = compareRoutes([noData, safe], 1);
     expect(c.recommendedId).toBe('safe');
     expect(c.rationale.join(' ')).toMatch(/no segment data/);

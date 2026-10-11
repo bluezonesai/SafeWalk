@@ -7,7 +7,7 @@ import type { AnalyzedRoute, LatLng, PedestrianInstruction, RouteComparison } fr
 import { offsetPolyline } from '../geo/offset';
 import { CATEGORY_COLORS } from './categories';
 
-type PickMode = 'origin' | 'destination' | null;
+type PickMode = 'origin' | 'destination' | 'closure' | null;
 export type Basemap = 'streets' | 'satellite';
 
 /** Free, key-less basemaps. Esri World Imagery is permitted with attribution for light use. */
@@ -46,6 +46,7 @@ interface Props {
   followUser: boolean;
   photoSpots: PhotoSpot[];
   flyTo: { target: LatLng; nonce: number } | null;
+  closures: LatLng[];
 }
 
 const icon = (cls: string, label: string) =>
@@ -53,6 +54,7 @@ const icon = (cls: string, label: string) =>
 const ORIGIN_ICON = icon('rr-marker-origin', 'A');
 const DEST_ICON = icon('rr-marker-dest', 'B');
 const SPOT_ICON = L.divIcon({ className: 'rr-spot-marker', html: '<span>📷</span>', iconSize: [28, 28], iconAnchor: [14, 14] });
+const CLOSURE_ICON = L.divIcon({ className: 'rr-closure-marker', html: '<span>✕</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
 const USER_ICON = L.divIcon({ className: 'rr-user', html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] });
 
 function ClickHandler({ pickMode, onPick }: { pickMode: PickMode; onPick: (p: LatLng) => void }) {
@@ -268,6 +270,11 @@ export function MapView(props: Props) {
             <br />
             <small>Source: OpenStreetMap</small>
           </Popup>
+        </Marker>
+      ))}
+      {props.closures.map((c, i) => (
+        <Marker key={`closure-${i}`} position={[c.lat, c.lng]} icon={CLOSURE_ICON}>
+          <Tooltip direction="top" offset={[0, -10]}>Simulated closure {i + 1} (demo, not a real closure)</Tooltip>
         </Marker>
       ))}
       {props.userPosition && <Marker position={[props.userPosition.lat, props.userPosition.lng]} icon={USER_ICON} interactive={false} />}

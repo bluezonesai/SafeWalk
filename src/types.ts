@@ -10,6 +10,8 @@ export type RoutePreset = 'fastest' | 'balanced' | 'safety';
 export interface RouteOptions {
   preference: SafetyPreference;
   avoidSteps: boolean;
+  /** User-placed SIMULATED closures (demo feature); the engine avoids edges near these points. */
+  closures: LatLng[];
 }
 
 export interface RouteRequest extends RouteOptions {

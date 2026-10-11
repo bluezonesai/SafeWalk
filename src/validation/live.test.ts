@@ -26,14 +26,14 @@ const PLACES: Record<string, LatLng> = {
 };
 
 async function fullAnalysis(origin: LatLng, destination: LatLng, preference: number, withOverpass = false) {
-  const raws = await provider.route({ origin, destination, preference, avoidSteps: false });
+  const raws = await provider.route({ origin, destination, preference, avoidSteps: false, closures: [] });
   const edges = await Promise.all(raws.map((r) => provider.edgeAttributes(r)));
   let enrichment = null;
   if (withOverpass) {
     const wayIds = edges.flatMap((es) => (es ?? []).map((e) => e.wayId!).filter(Boolean));
     enrichment = await fetchOverpassEnrichment(wayIds, padBbox(bboxOf(raws.flatMap((r) => r.geometry)), 60));
   }
-  const analyzed = raws.map((r, i) => analyzeRoute(r, edges[i], { preference, avoidSteps: false }, enrichment));
+  const analyzed = raws.map((r, i) => analyzeRoute(r, edges[i], { preference, avoidSteps: false, closures: [] }, enrichment));
   return { raws, edges, analyzed, comparison: compareRoutes(analyzed, preference), enrichment };
 }
 
@@ -70,7 +70,7 @@ describe.skipIf(!live)('live Valhalla validation (San Francisco)', () => {
 
   it('engine sidewalk flag is NOT travel-relative (Moraga St / Lomita Ave), so we never use it alone for side', async () => {
     // A route known to traverse one-sided-sidewalk ways (Moraga St way 8917781, Lomita Ave 475457063).
-    const first = (await provider.route({ origin: { lat: 37.75, lng: -122.483 }, destination: { lat: 37.76, lng: -122.47 }, preference: 0, avoidSteps: false }))[0];
+    const first = (await provider.route({ origin: { lat: 37.75, lng: -122.483 }, destination: { lat: 37.76, lng: -122.47 }, preference: 0, avoidSteps: false, closures: [] }))[0];
     const edges = (await provider.edgeAttributes(first)) ?? [];
     const oneSided = edges.filter((e) => e.sidewalk === 'left' || e.sidewalk === 'right');
     console.log(`\none-sided edges on sweep route: ${oneSided.map((e) => `${e.names[0] ?? e.wayId}:${e.sidewalk}`).join(', ') || 'none'}`);
@@ -79,7 +79,7 @@ describe.skipIf(!live)('live Valhalla validation (San Francisco)', () => {
       const a = first.geometry[e.beginShapeIndex];
       const b = first.geometry[e.endShapeIndex];
       // Walk the same way in the opposite direction and read the flag again.
-      const rev = (await provider.route({ origin: b, destination: a, preference: 0, avoidSteps: false }))[0];
+      const rev = (await provider.route({ origin: b, destination: a, preference: 0, avoidSteps: false, closures: [] }))[0];
       const revEdges = (await provider.edgeAttributes(rev)) ?? [];
       const same = revEdges.filter((x) => x.wayId === e.wayId);
       if (same.length === 0) continue;
@@ -105,7 +105,7 @@ describe.skipIf(!live)('live Valhalla validation (San Francisco)', () => {
   }, 90000);
 
   it('a point in the ocean yields a clear error, not a fake route', async () => {
-    await expect(provider.route({ origin: { lat: 37.72, lng: -122.75 }, destination: LWHS, preference: 0.5, avoidSteps: false })).rejects.toMatchObject({ name: 'RoutingError' });
+    await expect(provider.route({ origin: { lat: 37.72, lng: -122.75 }, destination: LWHS, preference: 0.5, avoidSteps: false, closures: [] })).rejects.toMatchObject({ name: 'RoutingError' });
   }, 60000);
 
   it('Overpass enrichment (if reachable) adds OSM tags and enables geometry-based side detection', async () => {

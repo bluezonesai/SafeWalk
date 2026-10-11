@@ -6,7 +6,7 @@ import { edge, maneuver, rawRoute, straightLine } from './fixtures';
 describe('analyzeRoute', () => {
   it('surfaces explicit limitations when edge data is missing', () => {
     const raw = rawRoute(straightLine(2), [maneuver(1, 'Walk.', 0, 1, 10), maneuver(4, 'Arrive.', 1, 1, 0)]);
-    const a = analyzeRoute(raw, null, { preference: 0.5, avoidSteps: false }, null);
+    const a = analyzeRoute(raw, null, { preference: 0.5, avoidSteps: false, closures: [] }, null);
     expect(a.score.infrastructureScore).toBeNull();
     expect(a.limitations[0]).toMatch(/no per-segment attributes/);
     expect(a.instructions[0].limitation).toBeTruthy();
@@ -16,7 +16,7 @@ describe('analyzeRoute', () => {
     const enriched = enrichEdges(edges, { tagsByWay: new Map([[42, { sidewalk: 'both' }]]), roads: [], geometryByWay: new Map(), endpoint: 'test' });
     expect(enriched[0].osmTags?.sidewalk).toBe('both');
     const raw = rawRoute(straightLine(2), [maneuver(1, 'Walk.', 0, 1, 50), maneuver(4, 'Arrive.', 1, 1, 0)]);
-    const a = analyzeRoute(raw, edges, { preference: 0.5, avoidSteps: false }, null);
+    const a = analyzeRoute(raw, edges, { preference: 0.5, avoidSteps: false, closures: [] }, null);
     expect(a.osmEnriched).toBe(false);
     expect(a.limitations.join(' ')).toMatch(/Overpass/);
   });

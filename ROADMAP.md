@@ -20,6 +20,7 @@
 - [x] Overpass localStorage cache; "Cross <street>" naming from road geometry
 - [x] Photo spots along the route (OSM tourism/historic/park tags), map markers, nav call-outs
 - [x] Overpass: shared client with two retry rounds, way-id-0 filter, Vite dev proxy, Try again
+- [x] Simulated closures (demo): map markers → Valhalla exclude_locations, rationale line, URL state
 
 ## Current priorities
 1. Overpass reliability: localStorage cache is in; still consider pre-fetching tags for the

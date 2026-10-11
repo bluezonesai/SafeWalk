@@ -77,6 +77,7 @@ export class ValhallaProvider implements RoutingProvider {
       ],
       costing: 'pedestrian',
       costing_options: { pedestrian: costing },
+      ...(req.closures.length > 0 ? { exclude_locations: req.closures.map((c) => ({ lat: c.lat, lon: c.lng })) } : {}),
       alternates: 2,
       units: 'kilometers',
       language: 'en-US',

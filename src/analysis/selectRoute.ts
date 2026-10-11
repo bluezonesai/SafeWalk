@@ -15,7 +15,7 @@ export function selectionCost(route: AnalyzedRoute, fastestDurationS: number, w:
   return (1 - w) * timeRatio + w * (1 - score / 100);
 }
 
-export function compareRoutes(routes: AnalyzedRoute[], preference: SafetyPreference): RouteComparison {
+export function compareRoutes(routes: AnalyzedRoute[], preference: SafetyPreference, closures = 0): RouteComparison {
   if (routes.length === 0) throw new Error('compareRoutes requires at least one route');
   const w = clampPreference(preference);
   const fastest = routes.reduce((a, b) => (b.raw.durationS < a.raw.durationS ? b : a));
@@ -23,6 +23,9 @@ export function compareRoutes(routes: AnalyzedRoute[], preference: SafetyPrefere
   scored.sort((a, b) => a.cost - b.cost);
   const best = scored[0].r;
   const rationale: string[] = [];
+  if (closures > 0) {
+    rationale.push(`${closures} simulated closure${closures > 1 ? 's' : ''} (demo marker${closures > 1 ? 's' : ''} you placed) ${closures > 1 ? 'were' : 'was'} excluded from the walking network before routing.`);
+  }
 
   if (routes.length === 1) {
     rationale.push('The routing service returned only one pedestrian route for these points, so no alternatives were compared.');

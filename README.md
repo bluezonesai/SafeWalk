@@ -29,6 +29,8 @@ open-source routing engine (Valhalla). The initial map focus is Lick-Wilmerding 
   mapped in OpenStreetMap within 120 m of the route, listed with distance along the route,
   shown as camera markers on the map, and surfaced in navigation when you reach one.
 - Data-quality overlay colouring the route by segment category; explicit "Data limitations" panel.
+- **Simulated closures (demo)**: place up to five markers on the map; the engine excludes the
+  walking network near them and re-routes. Clearly labelled as simulated, never real closures.
 - Honest failure: routing errors show a message and keep the map; nothing is faked.
 
 ## Run it

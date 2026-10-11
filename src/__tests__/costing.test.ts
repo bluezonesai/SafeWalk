@@ -3,9 +3,9 @@ import { clampPreference, costingForPreference, presetForPreference } from '../r
 
 describe('costingForPreference', () => {
   it('prefers sidewalks and penalises alleys more as the slider moves to safety', () => {
-    const fast = costingForPreference({ preference: 0, avoidSteps: false });
-    const mid = costingForPreference({ preference: 0.5, avoidSteps: false });
-    const safe = costingForPreference({ preference: 1, avoidSteps: false });
+    const fast = costingForPreference({ preference: 0, avoidSteps: false, closures: [] });
+    const mid = costingForPreference({ preference: 0.5, avoidSteps: false, closures: [] });
+    const safe = costingForPreference({ preference: 1, avoidSteps: false, closures: [] });
     expect(fast.sidewalk_factor).toBeGreaterThan(mid.sidewalk_factor);
     expect(mid.sidewalk_factor).toBeGreaterThan(safe.sidewalk_factor);
     expect(safe.alley_factor).toBeGreaterThan(fast.alley_factor);
@@ -15,7 +15,7 @@ describe('costingForPreference', () => {
     expect(safe.shortest).toBeUndefined();
   });
   it('applies a very large step penalty when avoiding steps', () => {
-    expect(costingForPreference({ preference: 0.3, avoidSteps: true }).step_penalty).toBeGreaterThanOrEqual(1000);
+    expect(costingForPreference({ preference: 0.3, avoidSteps: true, closures: [] }).step_penalty).toBeGreaterThanOrEqual(1000);
   });
   it('clamps invalid preferences', () => {
     expect(clampPreference(-3)).toBe(0);

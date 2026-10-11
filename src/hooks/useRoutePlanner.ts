@@ -7,6 +7,13 @@ import { bboxAreaKm2, bboxOf, haversineM, padBbox } from '../geo/geometry';
 import { getRoutingProvider, RoutingError } from '../routing';
 import type { AnalyzedRoute, LatLng, RawRoute, RouteComparison, RouteEdge, RouteOptions } from '../types';
 
+function closuresKey(c: LatLng[]): string {
+  return c.map((p) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join(';');
+}
+function optionsChanged(a: RouteOptions, b: RouteOptions): boolean {
+  return a.preference !== b.preference || a.avoidSteps !== b.avoidSteps || closuresKey(a.closures) !== closuresKey(b.closures);
+}
+
 export type PlannerStatus = 'idle' | 'routing' | 'enriching' | 'done' | 'error';
 
 export interface PlannerState {
@@ -34,7 +41,7 @@ export function useRoutePlanner(origin: LatLng | null, destination: LatLng | nul
 
   const analyzeAll = useCallback((c: Cached, opts: RouteOptions): RouteComparison => {
     const analyzed: AnalyzedRoute[] = c.raws.map((raw, i) => analyzeRoute(raw, c.edges[i], opts, c.enrichment));
-    return compareRoutes(analyzed, opts.preference);
+    return compareRoutes(analyzed, opts.preference, c.options.closures.length);
   }, []);
 
   const calculate = useCallback(async () => {
@@ -79,7 +86,7 @@ export function useRoutePlanner(origin: LatLng | null, destination: LatLng | nul
         error: null,
         comparison: finalComparison,
         selectedId: s.selectedId && finalComparison.routes.some((r) => r.raw.id === s.selectedId) ? s.selectedId : finalComparison.recommendedId,
-        stale: optionsRef.current.preference !== opts.preference || optionsRef.current.avoidSteps !== opts.avoidSteps,
+        stale: optionsChanged(optionsRef.current, opts),
       }));
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -93,14 +100,13 @@ export function useRoutePlanner(origin: LatLng | null, destination: LatLng | nul
   useEffect(() => {
     const c = cacheRef.current;
     if (!c || !state.comparison) return;
-    const changed = c.options.preference !== options.preference || c.options.avoidSteps !== options.avoidSteps;
-    if (!changed) return;
+    if (!optionsChanged(c.options, options)) return;
     const comparison = analyzeAll(c, options);
     setState((s) => ({ ...s, comparison, selectedId: comparison.recommendedId, stale: true }));
     const t = setTimeout(() => void calculate(), 900);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options.preference, options.avoidSteps]);
+  }, [options.preference, options.avoidSteps, closuresKey(options.closures)]);
 
   const selectRoute = useCallback((id: string) => setState((s) => ({ ...s, selectedId: id })), []);
   const clear = useCallback(() => {

@@ -161,6 +161,13 @@ farther than 240 m are dropped, and duplicates (same name and kind within 50 m) 
 Results are cached per route in memory and localStorage. The UI states that this is a list of
 mapped places, not a quality rating, and distinguishes "lookup unavailable" from "none mapped".
 
+## 4c. Simulated closures (demo)
+
+Up to five user-placed points are sent as Valhalla `exclude_locations`, which removes the
+nearest walkable edge(s) from the search. The UI labels them "simulated", the rationale states
+how many were excluded, and they are encoded in the share URL (`closures=lat,lng;…`). No real
+closure feed is integrated.
+
 ## 5. Instruction generation (`src/analysis/instructions.ts`)
 
 1. For each engine maneuver, collect the edges inside its shape-index range.

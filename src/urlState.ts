@@ -22,6 +22,8 @@ export function readUrlState(search: string): UrlState {
   const safety = q.get('safety');
   if (safety !== null && Number.isFinite(Number(safety))) options.preference = Math.min(1, Math.max(0, Number(safety) / 100));
   if (q.get('steps') === 'avoid') options.avoidSteps = true;
+  const closures = (q.get('closures') ?? '').split(';').map(parsePoint).filter((p): p is LatLng => p !== null);
+  if (closures.length > 0) options.closures = closures.slice(0, 5);
   return { origin: parsePoint(q.get('from')), destination: parsePoint(q.get('to')), options, auto: q.get('go') === '1' };
 }
 
@@ -32,5 +34,6 @@ export function writeUrlState(origin: LatLng | null, destination: LatLng | null,
   if (destination) q.set('to', f(destination));
   q.set('safety', String(Math.round(options.preference * 100)));
   if (options.avoidSteps) q.set('steps', 'avoid');
+  if (options.closures.length > 0) q.set('closures', options.closures.map(f).join(';'));
   return `?${q.toString()}`;
 }
