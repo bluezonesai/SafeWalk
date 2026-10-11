@@ -7,7 +7,7 @@ import { formatDistance, formatDuration } from '../geo';
 import type { PhotoSpot } from '../data';
 import type { PhotoSpotsState } from '../hooks';
 import { SCORING_CONFIG } from '../analysis';
-import { CATEGORY_COLORS, CATEGORY_LABELS } from './Map';
+import { CATEGORY_COLORS, CATEGORY_LABELS } from '../config';
 
 interface LocationInputProps {
   label: string;
