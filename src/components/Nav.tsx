@@ -40,10 +40,11 @@ export function NavigationView(props: NavigationViewProps) {
   }, [current, next, props.photoSpots]);
   const remainingS = (remainingM / route.raw.distanceM) * route.raw.durationS;
 
+  const { onActiveChange } = props;
   useEffect(() => {
-    props.onActiveChange(current ? { begin: current.beginShapeIndex, end: Math.max(current.beginShapeIndex, current.endShapeIndex) } : null);
-    return () => props.onActiveChange(null);
-  }, [idx, route]);
+    onActiveChange(current ? { begin: current.beginShapeIndex, end: Math.max(current.beginShapeIndex, current.endShapeIndex) } : null);
+    return () => onActiveChange(null);
+  }, [current, onActiveChange]);
 
   // Auto-advance from GPS: pick the instruction containing the nearest shape point if within 30 m of the route.
   const [offRoute, setOffRoute] = useState<number | null>(null);
