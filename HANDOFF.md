@@ -3,7 +3,7 @@
 _Last updated: 2026-10-10 (session 1, afternoon)._
 
 ## Exact state
-- Repo: `~/Developer/RouteRescue`, branch `main`, latest working commit `8e7b11d` (+ this HANDOFF touch-up).
+- Repo: `~/Developer/SafeWalk`, branch `main`, latest working commit `8e7b11d` (+ this HANDOFF touch-up).
 - **No GitHub remote exists yet.** All work is committed locally. See "GitHub" below.
 - Dev server: `npm run dev` → http://localhost:5173
 - `npm run check` (lint + 68 unit tests + build) passes.
@@ -20,7 +20,7 @@ _Last updated: 2026-10-10 (session 1, afternoon)._
 
 ## Commands run this session
 ```
-npm create vite@latest RouteRescue -- --template react-ts
+npm create vite@latest SafeWalk -- --template react-ts
 npm i leaflet react-leaflet; npm i -D @types/leaflet vitest @testing-library/react @testing-library/jest-dom jsdom
 npm run check; LIVE=1 npx vitest run src/validation
 ```
@@ -46,14 +46,14 @@ if needed; ~60 lines, uses Node's built-in WebSocket.
 - Long routes produce many instructions.
 
 ## Presentation
-`presentation/RouteRescue-pitch.pptx` (10 slides + notes), PDF and PNG previews in `presentation/preview/`,
+`presentation/SafeWalk-pitch.pptx` (10 slides + notes), PDF and PNG previews in `presentation/preview/`,
 generator `presentation/scripts/build-deck.js` (see presentation/README.md). Rendering uses Keynote via
 AppleScript (`scripts/export-keynote.sh`); LibreOffice is not installed on this machine.
 
 ## Next concrete actions
 0. When Overpass answers (check `curl --data-urlencode 'data=[out:json];way(id:8918598);out tags;' https://overpass.kumi.systems/api/interpreter`), capture docs/screenshots/07 and 08 (see BRAND.md) and commit.
 1. Create the GitHub repo and push (user action or with explicit go-ahead):
-   `gh repo create RouteRescue --private --source=. --push`
+   `gh repo create SafeWalk --private --source=. --push`
 2. ROADMAP priority 1 (cache / pre-fetched OSM tags for the LWHS area).
 3. ROADMAP priority 3 (name the street being crossed).
 

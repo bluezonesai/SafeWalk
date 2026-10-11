@@ -60,7 +60,7 @@ export async function overpassPost<T>(query: string, signal?: AbortSignal): Prom
 }
 
 const cache = new Map<string, OverpassEnrichment>();
-const LS_KEY = 'routerescue.overpass.v1';
+const LS_KEY = 'safewalk.overpass.v1';
 const LS_MAX_ENTRIES = 40;
 
 interface StoredEnrichment {

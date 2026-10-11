@@ -12,7 +12,7 @@ const overpassProxy = (target: string): ProxyOptions => ({
   target,
   changeOrigin: true,
   rewrite: () => '/api/interpreter',
-  headers: { 'User-Agent': 'RouteRescue/0.1 (local dev; pedestrian navigation hackathon)' },
+  headers: { 'User-Agent': 'SafeWalk/0.1 (local dev; pedestrian navigation hackathon)' },
   timeout: 20000,
 });
 

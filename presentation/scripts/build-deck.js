@@ -1,5 +1,5 @@
-/* RouteRescue hackathon pitch deck generator.
- * Run: node scripts/build-deck.js   -> RouteRescue-pitch.pptx
+/* SafeWalk hackathon pitch deck generator.
+ * Run: node scripts/build-deck.js   -> SafeWalk-pitch.pptx
  * Every number on a slide is either measured in this repo (tests, live validation) or derived
  * from real route data in assets/data; see presentation/README.md.
  */
@@ -15,13 +15,13 @@ const { applyTheme } = require('./vendor/apply_theme.js');
 const ROOT = path.join(__dirname, '..');
 const SHOTS = path.join(ROOT, '..', 'docs', 'screenshots');
 const GEN = path.join(ROOT, 'assets', 'generated');
-const OUT = path.join(ROOT, 'RouteRescue-pitch.pptx');
+const OUT = path.join(ROOT, 'SafeWalk-pitch.pptx');
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/lwhs-routes.json'), 'utf8'));
 const constellationStats = JSON.parse(fs.readFileSync(path.join(GEN, 'constellation-stats.json'), 'utf8'));
 
 /** Same palette as the web app (src/index.css): light page, white cards, ink text, primary blue. */
 const THEME = {
-  name: 'RouteRescue',
+  name: 'SafeWalk',
   headFontFace: 'Calibri',
   bodyFontFace: 'Calibri',
   colors: {
@@ -50,8 +50,8 @@ async function main() {
   const pres = new pptxgen();
   pres.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-  pres.title = 'RouteRescue: pedestrian-first navigation for San Francisco';
-  pres.author = 'RouteRescue team';
+  pres.title = 'SafeWalk: pedestrian-first navigation for San Francisco';
+  pres.author = 'SafeWalk team';
   const C = pres.SchemeColor;
   // Semantic names kept from the original dark build; values now follow the app's light palette.
   const NAVY = C.background2; // page background F4F6FA
@@ -66,7 +66,7 @@ async function main() {
   const BORDER = C.accent6; // E2E8F0
   const ONCOLOR = C.background1; // white text on blue/orange fills
 
-  const footer = { text: { text: 'RouteRescue  ·  Crafting Constellations', options: { x: 0.6, y: 7.02, w: 6, h: 0.3, fontSize: 10, color: MUTED, margin: 0, isTextBox: true } } };
+  const footer = { text: { text: 'SafeWalk  ·  Crafting Constellations', options: { x: 0.6, y: 7.02, w: 6, h: 0.3, fontSize: 10, color: MUTED, margin: 0, isTextBox: true } } };
   pres.defineSlideMaster({
     title: 'DARK',
     background: { color: NAVY },
@@ -91,11 +91,11 @@ async function main() {
   {
     const s = pres.addSlide({ masterName: 'DARK_FULL', sectionTitle: 'Pitch' });
     s.addImage({ path: await crop('04-map-only-satellite.png', { x: 300, y: 62, w: 768, h: 808 }, 's1-hero.png'), x: 6.2, y: 0, w: 7.13, h: 7.5 });
-    T(s, 'RouteRescue', { x: 0.7, y: 1.5, w: 5.4, h: 0.6, fontSize: 20, color: TEAL, bold: true, charSpacing: 4 });
+    T(s, 'SafeWalk', { x: 0.7, y: 1.5, w: 5.4, h: 0.6, fontSize: 20, color: TEAL, bold: true, charSpacing: 4 });
     T(s, 'A safer way to navigate every street.', { x: 0.7, y: 2.2, w: 5.5, h: 2.0, fontSize: 44, bold: true, color: WHITE, valign: 'top' });
     T(s, 'Pedestrian-first navigation for San Francisco that tells you where to walk and where to cross, built on real OpenStreetMap data and real walking routes.', { x: 0.7, y: 4.4, w: 5.3, h: 1.4, fontSize: 16, color: ICE });
     T(s, 'Hackathon theme: Crafting Constellations  ·  Focus area: Lick-Wilmerding High School', { x: 0.7, y: 6.1, w: 5.4, h: 0.4, fontSize: 11, color: MUTED });
-    s.addNotes('Open with the one-liner: RouteRescue is a walking navigator that cares about the sidewalk, not just the destination. The map on the right is the live app: a real pedestrian route from Lick-Wilmerding High School to Glen Park, on real satellite imagery, with the green line showing exactly where the mapped paths are. Everything you will see is running code, no mockups.');
+    s.addNotes('Open with the one-liner: SafeWalk is a walking navigator that cares about the sidewalk, not just the destination. The map on the right is the live app: a real pedestrian route from Lick-Wilmerding High School to Glen Park, on real satellite imagery, with the green line showing exactly where the mapped paths are. Everything you will see is running code, no mockups.');
   }
 
   // ---------- Slide 2: Problem ----------
@@ -115,7 +115,7 @@ async function main() {
       T(s, body, { x: 1.7, y: y + 0.68, w: 5.7, h: 0.7, fontSize: 13, color: ICE });
     });
     s.addImage({ path: await crop('01-desktop-streets.png', { x: 0, y: 62, w: 936, h: 808 }, 's2-app.png'), x: 8.0, y: 1.5, w: 4.75, h: 4.1 });
-    T(s, 'Blue only = sidewalk position unknown. RouteRescue says so instead of guessing.', { x: 8.0, y: 5.7, w: 4.75, h: 0.6, fontSize: 11, color: MUTED, italic: true });
+    T(s, 'Blue only = sidewalk position unknown. SafeWalk says so instead of guessing.', { x: 8.0, y: 5.7, w: 4.75, h: 0.6, fontSize: 11, color: MUTED, italic: true });
     s.addNotes('Three problems, no invented statistics. One: directions follow the centreline, so a pedestrian never learns which side to walk. Two: an intersection is not a crossing; crossings have to be mapped. Three: the data is patchy, and we verified it: around the school most streets have no sidewalk tag in OpenStreetMap. Most apps treat missing data as fine. We treat it as unknown.');
   }
 
@@ -251,7 +251,7 @@ async function main() {
   // ---------- Slide 8: Differentiation ----------
   {
     const s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Pitch' });
-    s.addText('What makes RouteRescue different', { placeholder: 'title' });
+    s.addText('What makes SafeWalk different', { placeholder: 'title' });
     const rows = [
       ['What is drawn', 'A line along the street', 'Where to walk: exact mapped sidewalks in green, known side of street offset, blue when unknown'],
       ['Crossings', 'Implied by turns', 'Explicit “Cross … at the mapped pedestrian crossing” steps, with marking type when mapped'],
@@ -262,7 +262,7 @@ async function main() {
     const x0 = 0.6, cw = [2.2, 3.6, 6.3], y0 = 1.5, rh = 0.9;
     T(s, '', { x: x0, y: y0, w: cw[0], h: 0.5 });
     T(s, 'Typical point-to-point walking directions', { x: x0 + cw[0], y: y0, w: cw[1], h: 0.5, fontSize: 13, bold: true, color: MUTED });
-    T(s, 'RouteRescue', { x: x0 + cw[0] + cw[1], y: y0, w: cw[2], h: 0.5, fontSize: 13, bold: true, color: TEAL });
+    T(s, 'SafeWalk', { x: x0 + cw[0] + cw[1], y: y0, w: cw[2], h: 0.5, fontSize: 13, bold: true, color: TEAL });
     rows.forEach(([a, b, c], i) => {
       const y = y0 + 0.6 + i * rh;
       if (i % 2 === 0) s.addShape(pres.ShapeType.roundRect, { x: x0, y: y - 0.08, w: 12.1, h: rh - 0.05, rectRadius: 0.08, fill: { color: CARD }, line: { color: BORDER, width: 0.75 } });
@@ -271,7 +271,7 @@ async function main() {
       T(s, c, { x: x0 + cw[0] + cw[1], y, w: cw[2] - 0.3, h: rh - 0.2, fontSize: 12, color: WHITE, valign: 'middle' });
     });
     T(s, '“Typical” describes common point-to-point behaviour in general terms; no specific product is being characterised.', { x: 0.6, y: 6.5, w: 12.1, h: 0.4, fontSize: 10, color: MUTED, italic: true });
-    s.addNotes('We are not claiming other apps are bad; we are describing what point-to-point directions typically leave out. RouteRescue draws where to walk, calls out crossings as their own steps, states the sidewalk side only when the geometry supports it, exposes the fast-versus-safe trade-off with its formula, and is loud about missing data. One engineering detail judges may like: we found the routing engine’s sidewalk flag does not flip with direction of travel, so we refused to use it alone and built two geometry-based methods instead.');
+    s.addNotes('We are not claiming other apps are bad; we are describing what point-to-point directions typically leave out. SafeWalk draws where to walk, calls out crossings as their own steps, states the sidewalk side only when the geometry supports it, exposes the fast-versus-safe trade-off with its formula, and is loud about missing data. One engineering detail judges may like: we found the routing engine’s sidewalk flag does not flip with direction of travel, so we refused to use it alone and built two geometry-based methods instead.');
   }
 
   // ---------- Slide 9: Demo & validation ----------
@@ -327,7 +327,7 @@ async function main() {
       T(s, h, { x: x + 0.25, y: 4.05, w: 3.3, h: 0.45, fontSize: 18, bold: true, color: WHITE });
       T(s, b, { x: x + 0.25, y: 4.5, w: 3.3, h: 1.0, fontSize: 12, color: ICE });
     });
-    T(s, 'RouteRescue  ·  built on OpenStreetMap and Valhalla  ·  no paid APIs, no AI model, no fabricated data', { x: 0.7, y: 6.1, w: 11.9, h: 0.4, fontSize: 12, color: MUTED });
+    T(s, 'SafeWalk  ·  built on OpenStreetMap and Valhalla  ·  no paid APIs, no AI model, no fabricated data', { x: 0.7, y: 6.1, w: 11.9, h: 0.4, fontSize: 12, color: MUTED });
     s.addNotes('Close on the vision. Practical: this routes anywhere in San Francisco today and costs nothing to run; the next step is a self-hosted engine. Transparent: we will keep saying “unknown” where the map is silent, because a confident wrong instruction is worse than an honest gap. Better guidance: the city publishes open sidewalk data, and we can contribute what we learn back to OpenStreetMap, so the constellation gets denser for everyone. Every street connected, every pedestrian considered. Thank you.');
   }
 

@@ -127,7 +127,7 @@ export function parseSpots(elements: OverpassEl[], geometry: LatLng[]): PhotoSpo
 }
 
 const memCache = new Map<string, PhotoSpot[]>();
-const LS_KEY = 'routerescue.spots.v1';
+const LS_KEY = 'safewalk.spots.v1';
 
 function readLs(): Record<string, PhotoSpot[]> {
   try {

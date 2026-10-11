@@ -1,11 +1,11 @@
 #!/bin/sh
-# Renders RouteRescue-pitch.pptx to preview/RouteRescue-pitch.pdf and preview/slide-NN.png using Keynote (macOS).
+# Renders SafeWalk-pitch.pptx to preview/SafeWalk-pitch.pdf and preview/slide-NN.png using Keynote (macOS).
 # First run may ask macOS to allow the terminal to control Keynote.
 set -e
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 osascript <<APPLESCRIPT
-set src to POSIX file "$DIR/RouteRescue-pitch.pptx"
+set src to POSIX file "$DIR/SafeWalk-pitch.pptx"
 set outPdf to POSIX file "$TMP/deck.pdf"
 set outDir to POSIX file "$TMP/slides/"
 tell application "Keynote"
@@ -17,6 +17,6 @@ tell application "Keynote"
 end tell
 APPLESCRIPT
 mkdir -p "$DIR/preview"; rm -f "$DIR/preview"/slide-*.png
-cp "$TMP/deck.pdf" "$DIR/preview/RouteRescue-pitch.pdf"
+cp "$TMP/deck.pdf" "$DIR/preview/SafeWalk-pitch.pdf"
 i=0; for f in "$TMP"/slides/*.png; do i=$((i+1)); cp "$f" "$DIR/preview/slide-$(printf %02d $i).png"; done
-echo "wrote preview/RouteRescue-pitch.pdf and $i slide images"
+echo "wrote preview/SafeWalk-pitch.pdf and $i slide images"

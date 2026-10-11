@@ -131,7 +131,7 @@ export default function App() {
         <div className="rr-brand">
           <span className="rr-logo" aria-hidden>⛑</span>
           <div>
-            <h1>RouteRescue</h1>
+            <h1>SafeWalk</h1>
             <p>Pedestrian-first navigation for San Francisco</p>
           </div>
         </div>

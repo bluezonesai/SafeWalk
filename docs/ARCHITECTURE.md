@@ -1,4 +1,4 @@
-# RouteRescue architecture
+# SafeWalk architecture
 
 ## 1. Routing design
 

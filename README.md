@@ -1,4 +1,4 @@
-# RouteRescue
+# SafeWalk
 
 Pedestrian-first walking navigation for San Francisco, built on real OpenStreetMap data and a real
 open-source routing engine (Valhalla). The initial map focus is Lick-Wilmerding High School

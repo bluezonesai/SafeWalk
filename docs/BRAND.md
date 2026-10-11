@@ -1,4 +1,4 @@
-# RouteRescue brand & slideshow kit
+# SafeWalk brand & slideshow kit
 
 ## Colour scheme (from `src/index.css`)
 

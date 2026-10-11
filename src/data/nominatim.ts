@@ -9,7 +9,7 @@ import type { GeocodeResult } from '../types';
 const MIN_INTERVAL_MS = 1100;
 let lastRequestAt = 0;
 const memCache = new Map<string, GeocodeResult[]>();
-const LS_KEY = 'routerescue.geocode.v1';
+const LS_KEY = 'safewalk.geocode.v1';
 
 function loadLs(): Record<string, GeocodeResult[]> {
   try {

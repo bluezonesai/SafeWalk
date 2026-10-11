@@ -20,7 +20,7 @@ const BASEMAPS: Record<Basemap, { url: string; attribution: string; maxNativeZoo
     labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
   },
 };
-const BASEMAP_KEY = 'routerescue.basemap';
+const BASEMAP_KEY = 'safewalk.basemap';
 /** Approximate kerb-to-centreline distance used only to draw the sidewalk position. */
 export const SIDEWALK_OFFSET_M = 4.5;
 export const MAX_ZOOM = 20;

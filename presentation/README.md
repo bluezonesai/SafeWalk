@@ -1,12 +1,12 @@
-# RouteRescue pitch deck
+# SafeWalk pitch deck
 
-`RouteRescue-pitch.pptx` is a 10-slide, editable PowerPoint deck for the hackathon pitch
+`SafeWalk-pitch.pptx` is a 10-slide, editable PowerPoint deck for the hackathon pitch
 ("Crafting Constellations"), with speaker notes on every slide.
 
 | File | What |
 |---|---|
-| `RouteRescue-pitch.pptx` | The deck (16:9, 13.33 × 7.5 in, app colour scheme, Calibri) |
-| `preview/RouteRescue-pitch.pdf` | PDF export |
+| `SafeWalk-pitch.pptx` | The deck (16:9, 13.33 × 7.5 in, app colour scheme, Calibri) |
+| `preview/SafeWalk-pitch.pdf` | PDF export |
 | `preview/slide-01.png … slide-10.png` | One image per slide |
 | `scripts/build-deck.js` | PptxGenJS generator: every slide, every note |
 | `scripts/constellation.js` | Renders slide 7's visual from real route data |
@@ -22,7 +22,7 @@ Screenshots come from `../docs/screenshots/` (real app captures, headless Chrome
 cd presentation
 npm install                      # pptxgenjs, sharp, react-icons
 node scripts/constellation.js --light   # optional: rebuild the slide-7 visual from assets/data
-node scripts/build-deck.js       # writes RouteRescue-pitch.pptx
+node scripts/build-deck.js       # writes SafeWalk-pitch.pptx
 ./scripts/export-keynote.sh      # optional, macOS: refresh preview/ (PDF + PNGs)
 ```
 
